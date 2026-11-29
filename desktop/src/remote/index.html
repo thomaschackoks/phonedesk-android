@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ECEEEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141618" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/remote.css">
+<title>PhoneDesk Remote</title>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" id="dot"></span><span id="pcName">PhoneDesk</span></div>
+  <div class="top-right">
+    <span class="lat" id="lat"></span>
+    <button class="icon-btn" id="fsBtn" aria-label="Full screen">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="icon-btn" id="setBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- Trackpad -->
+  <section class="view active" id="v-pad">
+    <div class="pad" id="pad">
+      <div class="pad-hint" id="padHint">
+        <p><b>Move</b> one finger · <b>Tap</b> to click</p>
+        <p><b>Two-finger</b> tap = right-click · drag = scroll</p>
+        <p><b>Tap, then hold &amp; drag</b> to drag things</p>
+      </div>
+    </div>
+    <div class="mouse-btns">
+      <button class="mbtn" data-btn="l">Left</button>
+      <button class="mbtn mid" data-btn="m" aria-label="Middle"></button>
+      <button class="mbtn" data-btn="r">Right</button>
+    </div>
+  </section>
+
+  <!-- Keyboard -->
+  <section class="view" id="v-keys">
+    <textarea id="typer" rows="2" placeholder="Tap here and type — it appears on your PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="keygrid">
+      <button data-key="esc">Esc</button><button data-key="tab">Tab</button><button data-key="backspace">⌫</button><button data-key="enter" class="accent">Enter</button>
+      <button data-combo="copy">Copy</button><button data-combo="paste">Paste</button><button data-combo="undo">Undo</button><button data-combo="selectall">Select all</button>
+      <button data-combo="alttab">Alt+Tab</button><button data-combo="taskview">Task view</button><button data-combo="desktop">Desktop</button><button data-combo="close">Close app</button>
+    </div>
+    <div class="arrows">
+      <button data-key="up" class="a-up">▲</button>
+      <button data-key="left" class="a-left">◀</button><button data-key="down" class="a-down">▼</button><button data-key="right" class="a-right">▶</button>
+    </div>
+    <div class="media">
+      <button data-key="prev">⏮</button><button data-key="playpause">⏯</button><button data-key="next">⏭</button>
+      <button data-key="voldown">🔉</button><button data-key="mute">🔇</button><button data-key="volup">🔊</button>
+    </div>
+    <div class="row2"><button data-key="f5">F5 · Present</button><button data-key="f11">F11 · Full screen</button><button data-combo="lock">Lock PC</button></div>
+  </section>
+
+  <!-- PC screen -->
+  <section class="view" id="v-screen">
+    <div class="stage" id="stage">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="stage-empty" id="stageEmpty">
+        <div class="big-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+        <p id="stageMsg">Start <b>Cast PC to phone</b> in PhoneDesk on your PC.</p>
+      </div>
+    </div>
+    <div class="screen-bar">
+      <button id="soundBtn">Sound off</button>
+      <button id="touchBtn" class="on">Touch: on</button>
+      <button id="rotBtn">Landscape</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tab active" data-view="v-pad" aria-label="Trackpad"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 15h16M12 15v6"/></svg><span>Trackpad</span></button>
+  <button class="tab" data-view="v-keys" aria-label="Keyboard"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Keyboard</span></button>
+  <button class="tab" data-view="v-screen" aria-label="PC screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>PC screen</span></button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card">
+    <h3>Trackpad settings</h3>
+    <label>Pointer speed <input type="range" id="sens" min="0.6" max="4" step="0.1"></label>
+    <label>Scroll speed <input type="range" id="sspeed" min="0.3" max="4" step="0.1"></label>
+    <label class="check"><input type="checkbox" id="natural"> Natural scrolling (like a phone)</label>
+    <label class="check"><input type="checkbox" id="haptics"> Vibrate on click</label>
+    <button id="sheetClose" class="accent wide">Done</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/remote.js"></script>
+</body>
+</html>

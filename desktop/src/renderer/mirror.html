@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<script src="theme-boot.js"></script>
+<link rel="stylesheet" href="mirror.css">
+<title>Phone</title>
+</head>
+<body>
+<canvas id="screen" tabindex="0" aria-label="Phone screen. Click to tap, drag to swipe, right-click to go back, type to enter text."></canvas>
+
+<div class="overlay" id="waiting">
+  <div class="art" data-scene="mirror"></div>
+  <h2 id="waitTitle">Check your phone</h2>
+  <p id="waitText">Tap <b>Start now</b> on the phone to share its screen.</p>
+</div>
+
+<div class="banner" id="needControl" hidden>
+  <span>To control the phone from here, open the PhoneDesk app on the phone and turn on <b>Control from PC</b>.</span>
+  <button id="hideBanner" aria-label="Dismiss">✕</button>
+</div>
+
+<nav class="bar" id="bar">
+  <button data-key="back" data-tip="Back (right-click)"><i data-i="back"></i></button>
+  <button data-key="home" data-tip="Home (middle-click)"><i data-i="home"></i></button>
+  <button data-key="recents" data-tip="Recent apps"><i data-i="recents"></i></button>
+  <span class="sep"></span>
+  <button data-key="voldown" data-tip="Volume down"><i data-i="voldown"></i></button>
+  <button data-key="volup" data-tip="Volume up"><i data-i="volup"></i></button>
+  <button data-key="notifications" data-tip="Notifications"><i data-i="bell"></i></button>
+</nav>
+
+<div class="drop" id="drop" hidden><i data-i="upload"></i><b>Drop to send to the phone</b></div>
+<div class="toast" id="toast"></div>
+<script src="icons.js"></script>
+<script src="illustrations.js"></script>
+<script src="mirror.js"></script>
+</body>
+</html>

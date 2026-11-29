@@ -1,0 +1,309 @@
+package com.thomas.phonedesk
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+class MainActivity : Activity(), Link.Listener {
+    private lateinit var ui: Ui
+    private lateinit var prefs: Prefs
+    private lateinit var statusBox: LinearLayout
+    private lateinit var pcsBox: LinearLayout
+    private lateinit var permsBox: LinearLayout
+    private var found: List<PcInfo> = emptyList()
+    private var searching = false
+
+    companion object { private const val REQ_FILES = 7; private const val REQ_PERMS = 8 }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ui = Ui(this)
+        prefs = Prefs(this)
+
+        val col = ui.column().apply { setPadding(ui.dp(20), ui.dp(28), ui.dp(20), ui.dp(32)) }
+        col.addView(ui.text("PhoneDesk", 26f, bold = true))
+        col.addView(ui.text("Use this phone from your PC", 14f, colorId = R.color.muted), ui.lp(bottom = 18))
+        statusBox = ui.card(30)
+        col.addView(statusBox, ui.lp())
+        pcsBox = ui.column()
+        col.addView(pcsBox, ui.lp(top = 22))
+        col.addView(ui.text("Allow", 13f, bold = true, colorId = R.color.muted), ui.lp(top = 26, bottom = 8))
+        permsBox = ui.column()
+        col.addView(permsBox, ui.lp())
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(col) })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Link.addListener(this)
+        if (prefs.pc != null && LinkService.running == null) LinkService.start(this)
+        render()
+        if (!Link.isConnected) search()
+    }
+
+    override fun onPause() {
+        Link.removeListener(this)
+        super.onPause()
+    }
+
+    override fun onLinkChanged() { render() }
+
+    // ---------- Screen ----------
+    private fun render() {
+        renderStatus()
+        renderPcs()
+        renderPerms()
+    }
+
+    private fun renderStatus() {
+        statusBox.removeAllViews()
+        statusBox.gravity = Gravity.CENTER_HORIZONTAL
+        val art = ImageView(this).apply { setImageResource(R.drawable.illus_link); adjustViewBounds = true }
+        statusBox.addView(art, LinearLayout.LayoutParams(ui.dp(260), LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(10) })
+        val pcName = Link.pc?.name ?: prefs.pc?.name ?: "your PC"
+
+        fun title(t: String, sub: String) {
+            statusBox.addView(ui.text(t, 20f, bold = true).apply { gravity = Gravity.CENTER }, ui.lp())
+            statusBox.addView(ui.text(sub, 14f, colorId = R.color.muted).apply { gravity = Gravity.CENTER }, ui.lp(top = 4, bottom = 16))
+        }
+
+        when (Link.state) {
+            Link.State.CONNECTED -> {
+                title("Connected to $pcName", "Choose what to do. Your PC can also start these.")
+                val grid = ui.column()
+                fun pairRow(a: View, b: View) {
+                    val r = ui.row()
+                    r.addView(a, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(5) })
+                    r.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(5) })
+                    grid.addView(r, ui.lp(bottom = 10))
+                }
+                pairRow(
+                    ui.tile(R.drawable.ic_mirror, "Show on PC", "Mirror this phone") { Link.send(Link.msg("mirror-request")) },
+                    ui.tile(R.drawable.ic_trackpad, "Trackpad", "Mouse & keyboard") { openRemote("pad") }
+                )
+                pairRow(
+                    ui.tile(R.drawable.ic_cast, "PC screen", "See & control the PC") { openRemote("screen") },
+                    ui.tile(R.drawable.ic_folder, "Send files", "To the PC's Downloads") { pickFiles() }
+                )
+                statusBox.addView(grid, ui.lp())
+                statusBox.addView(ui.button("Disconnect") { disconnect(forget = false) }, ui.lp(top = 4))
+            }
+            Link.State.CONNECTING -> title("Connecting to $pcName…", "This takes a moment.")
+            Link.State.PAIRING -> {
+                statusBox.addView(ui.text(Link.pairCode ?: "····", 44f, bold = true, colorId = R.color.accent).apply {
+                    gravity = Gravity.CENTER; letterSpacing = 0.25f
+                }, ui.lp(bottom = 4))
+                title("Confirm on $pcName", "Check that your PC shows the same number, then click Connect there.")
+            }
+            Link.State.DENIED -> title("$pcName didn't accept this phone", "Choose your PC below to try again.")
+            else -> {
+                if (prefs.pc != null) {
+                    title("Looking for $pcName…", "Make sure PhoneDesk is open on the PC and both are on the same Wi-Fi.")
+                    statusBox.addView(ui.button("Forget this PC") { disconnect(forget = true) }, ui.lp())
+                } else {
+                    title("Connect to your PC", "Open PhoneDesk on your PC. It shows up below when both are on the same Wi-Fi.")
+                }
+            }
+        }
+    }
+
+    private fun renderPcs() {
+        pcsBox.removeAllViews()
+        if (Link.isConnected || Link.state == Link.State.PAIRING) return
+        pcsBox.addView(ui.text("Computers on your Wi-Fi", 13f, bold = true, colorId = R.color.muted), ui.lp(bottom = 8))
+        val list = ui.card(22).apply { setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
+        if (found.isEmpty()) {
+            list.addView(ui.text(if (searching) "Searching…" else "No PC found yet.", 14f, colorId = R.color.muted).apply {
+                setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
+            })
+        }
+        for (pc in found) {
+            val row = ui.row().apply {
+                setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
+                background = ui.rounded(ui.color(R.color.raise), 16)
+                isClickable = true
+                setOnClickListener { LinkService.start(this@MainActivity, pc) }
+            }
+            row.addView(ImageView(this).apply { setImageResource(R.drawable.ic_laptop) }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
+            val texts = ui.column().apply { setPadding(ui.dp(14), 0, 0, 0) }
+            texts.addView(ui.text(pc.name, 15f, bold = true))
+            texts.addView(ui.text(pc.host, 12.5f, colorId = R.color.muted))
+            row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(ui.chip("Connect", on = false))
+            list.addView(row, ui.lp(bottom = 4))
+        }
+        pcsBox.addView(list, ui.lp())
+        val actions = ui.row().apply { gravity = Gravity.CENTER }
+        actions.addView(ui.button("Search again") { search() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(6) })
+        actions.addView(ui.button("Enter address") { askAddress() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(6) })
+        pcsBox.addView(actions, ui.lp(top = 10))
+    }
+
+    private fun openRemote(view: String) {
+        startActivity(Intent(this, RemoteActivity::class.java).putExtra(RemoteActivity.EXTRA_VIEW, view))
+    }
+
+    private fun search() {
+        if (searching) return
+        searching = true
+        renderPcs()
+        Thread {
+            val list = Discovery.find(this, 2500)
+            runOnUiThread {
+                searching = false
+                found = list
+                renderPcs()
+                // If the saved PC moved to a new address, reconnect there.
+                val saved = prefs.pc
+                val match = list.firstOrNull { it.pcId == saved?.pcId }
+                if (match != null && !Link.isConnected && Link.state != Link.State.CONNECTING) LinkService.start(this, match)
+            }
+        }.start()
+    }
+
+    private fun askAddress() {
+        val input = EditText(this).apply {
+            hint = "192.168.0.10"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setText(prefs.pc?.host ?: "")
+        }
+        val wrap = ui.column().apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(input) }
+        AlertDialog.Builder(this)
+            .setTitle("PC address")
+            .setMessage("Shown in PhoneDesk on your PC, under Connect.")
+            .setView(wrap)
+            .setPositiveButton("Connect") { _, _ ->
+                val raw = input.text.toString().trim()
+                if (raw.isEmpty()) return@setPositiveButton
+                val host = raw.substringBefore(':')
+                val port = raw.substringAfter(':', "7777").toIntOrNull() ?: 7777
+                LinkService.start(this, PcInfo(prefs.pc?.pcId ?: "", host, host, port))
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun disconnect(forget: Boolean) {
+        if (forget) {
+            Link.send(Link.msg("unpair"))
+            prefs.pc = null
+            prefs.token = null
+        }
+        startService(Intent(this, LinkService::class.java).setAction(LinkService.ACTION_DISCONNECT))
+        Link.close()
+        render()
+        search()
+    }
+
+    // ---------- Permissions ----------
+    private fun renderPerms() {
+        permsBox.removeAllViews()
+        val control = ControlService.isOn()
+        val audio = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val notif = NotifService.isOn(this)
+        val pm = getSystemService(PowerManager::class.java)
+        val battery = pm.isIgnoringBatteryOptimizations(packageName)
+        val postNotif = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+        permRow("Control from PC", "Tap, swipe and type from your PC's mouse and keyboard.", control,
+            hint = if (!control && Build.VERSION.SDK_INT >= 33) "Greyed out? App info › ⋮ › Allow restricted settings" else null,
+            onHint = { openAppInfo() }) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        permRow("Sound on PC", "Hear the phone's audio through the PC.", audio) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_PERMS)
+        }
+        val cam = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        permRow("Camera on PC", "Use the phone's camera from the PC.", cam) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_PERMS)
+        }
+        permRow("Notifications on PC", "See this phone's notifications on the PC.", notif) {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        permRow("Stay connected", "Keep the connection when the screen is off.", battery && postNotif) {
+            if (!postNotif && Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_PERMS)
+            else if (!battery) {
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                } catch (_: Exception) { openAppInfo() }
+            }
+        }
+    }
+
+    private fun permRow(title: String, sub: String, on: Boolean, hint: String? = null, onHint: (() -> Unit)? = null, onClick: () -> Unit) {
+        val row = ui.row().apply {
+            setPadding(ui.dp(16), ui.dp(14), ui.dp(14), ui.dp(14))
+            background = ui.rounded(ui.color(R.color.surface), 20)
+            if (!on) { isClickable = true; setOnClickListener { onClick() } }
+        }
+        val texts = ui.column()
+        texts.addView(ui.text(title, 15f, bold = true))
+        texts.addView(ui.text(sub, 12.5f, colorId = R.color.muted))
+        if (hint != null) {
+            texts.addView(ui.text(hint, 12.5f, colorId = R.color.accent).apply {
+                setPadding(0, ui.dp(4), 0, 0)
+                setOnClickListener { onHint?.invoke() }
+            })
+        }
+        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(10) })
+        row.addView(ui.chip(if (on) "On" else "Turn on", on))
+        permsBox.addView(row, ui.lp(bottom = 8))
+    }
+
+    private fun openAppInfo() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        LinkService.statusChanged(this)
+        render()
+    }
+
+    // ---------- Files ----------
+    private fun pickFiles() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        @Suppress("DEPRECATION")
+        startActivityForResult(i, REQ_FILES)
+    }
+
+    @Deprecated("Activity result API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_FILES || resultCode != RESULT_OK || data == null) return
+        val uris = ArrayList<Uri>()
+        val clip = data.clipData
+        if (clip != null) {
+            for (k in 0 until clip.itemCount) uris.add(clip.getItemAt(k).uri)
+        } else {
+            val single = data.data
+            if (single != null) uris.add(single)
+        }
+        if (uris.isEmpty()) return
+        val toast = android.widget.Toast.makeText(this, "Sending ${uris.size} file(s)…", android.widget.Toast.LENGTH_SHORT)
+        toast.show()
+        Thread {
+            val sent = LinkService.sendFiles(this, uris)
+            runOnUiThread {
+                android.widget.Toast.makeText(this, "Sent $sent of ${uris.size} to ${Link.pc?.name ?: "your PC"}", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }.start()
+    }
+}

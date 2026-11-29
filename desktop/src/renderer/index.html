@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:">
+<link rel="stylesheet" href="styles.css">
+<script src="theme-boot.js"></script>
+<title>PhoneDesk</title>
+</head>
+<body>
+<header class="bar">
+  <button class="device-chip" id="deviceChip" aria-haspopup="true" aria-label="Phones">
+    <span class="dc-glyph"><i data-i="phone"></i><span class="dc-dot" id="dcDot"></span></span>
+    <span class="dc-name" id="dcName"></span>
+    <span class="dc-batt" id="dcBatt"></span>
+    <i data-i="chev"></i>
+  </button>
+  <div class="bar-right">
+    <button class="round" id="themeBtn" data-tip="Theme"><i data-i="auto"></i></button>
+    <button class="round" id="settingsBtn" data-tip="Settings"><i data-i="sliders"></i></button>
+  </div>
+</header>
+
+<!-- Device menu -->
+<div class="menu" id="deviceMenu" hidden></div>
+
+<main class="stage" id="stage">
+  <!-- First run -->
+  <section class="empty" id="setupView" hidden>
+    <div class="empty-art" data-scene="setup"></div>
+    <div class="cap center"><h2>One-time setup</h2><p>Download scrcpy, the free engine behind mirroring (about 6 MB)</p></div>
+    <button class="cta" id="installBtn" data-tip="Download scrcpy, the free mirroring engine (~6 MB)"><i data-i="download"></i></button>
+    <div class="ring-wrap" id="installProg" hidden>
+      <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="19" id="installArc"/></svg>
+      <span id="installPct">0%</span>
+    </div>
+    <div class="row">
+      <button class="quiet-link" id="setupBack" data-tip="Back"><i data-i="back"></i></button>
+      <button class="quiet-link" id="recheck" data-tip="Check again for scrcpy on this PC"><i data-i="refresh"></i></button>
+    </div>
+  </section>
+
+  <!-- No phone -->
+  <section class="empty" id="connectView" hidden>
+    <div class="paths">
+      <article class="path primary">
+        <div class="path-art" data-scene="wifi"></div>
+        <div class="cap"><h2>Use the phone app</h2><p>The easy way. No developer settings needed.</p></div>
+        <div class="app-get">
+          <div class="apk-box">
+            <img class="apk-qr" alt="Scan to download the PhoneDesk app">
+            <button class="apk-missing round" data-apk-folder data-tip="Put PhoneDesk.apk in this folder, then reopen PhoneDesk"><i data-i="folder"></i></button>
+          </div>
+          <ol class="steps">
+            <li><span>Scan to install <b>PhoneDesk</b> on the phone</span></li>
+            <li><span>Open it and tap <b class="pc-name">this PC</b></span></li>
+            <li><span>Click <b>Connect</b> here when the numbers match</span></li>
+          </ol>
+        </div>
+        <p class="fine pc-addr"></p>
+      </article>
+      <article class="path">
+        <div class="path-art" data-scene="connect"></div>
+        <div class="cap"><h2>Use USB debugging</h2><p>Also unlocks desktop mode and app windows</p></div>
+        <div class="choice">
+          <button class="cta ghost" id="usbHelpBtn" data-tip="Connect with a USB cable"><i data-i="cable"></i></button>
+          <button class="cta ghost" id="wifiBtn2" data-tip="Connect over Wi-Fi (wireless debugging)"><i data-i="wifi"></i></button>
+        </div>
+        <ol class="usb-steps" id="usbSteps" hidden>
+          <li><span class="ico"><i data-i="hash"></i></span><span>Settings › About phone › tap <b>Build number</b> 7×</span></li>
+          <li><span class="ico"><i data-i="sliders"></i></span><span>Developer options › <b>USB debugging</b> on</span></li>
+          <li><span class="ico"><i data-i="cable"></i></span><span>Plug in, then tap <b>Allow</b> on the phone</span></li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <!-- Tiles -->
+  <section class="tiles" id="tiles" hidden>
+    <article class="tile big" data-k="mirror" tabindex="0" role="button" aria-label="Mirror and control">
+      <div class="cap"><h3>Mirror &amp; control</h3><p>Use your phone in a window on the PC</p></div>
+      <div class="art" data-scene="mirror"></div>
+      <div class="opts">
+        <button class="opt" data-opt="mirror.audio" data-tip="Phone sound on PC"><i data-i="sound"></i></button>
+        <button class="opt" data-opt="mirror.screenOff" data-tip="Turn phone screen off"><i data-i="screenoff"></i></button>
+        <button class="opt" data-opt="mirror.record" data-tip="Record video"><i data-i="rec"></i></button>
+      </div>
+    </article>
+    <article class="tile" data-k="desktop" tabindex="0" role="button" aria-label="Desktop mode">
+      <div class="cap"><h3>Desktop mode</h3><p>Apps in resizable windows</p></div>
+      <div class="art" data-scene="desktop"></div>
+      <div class="opts">
+        <button class="opt txt" data-cycle="desktop.shape" data-tip="Desktop size"></button>
+        <button class="opt" id="prepDesktop" data-tip="Prepare phone for desktop mode (once, then restart the phone)"><i data-i="wand"></i></button>
+      </div>
+    </article>
+    <article class="tile" data-k="apps" data-sheet="apps" tabindex="0" role="button" aria-label="Apps in windows">
+      <div class="cap"><h3>App windows</h3><p>Any phone app in its own window</p></div>
+      <div class="art" data-scene="apps"></div>
+    </article>
+    <article class="tile" data-k="trackpad" data-sheet="remote" tabindex="0" role="button" aria-label="Phone as trackpad">
+      <div class="cap"><h3>Phone as trackpad</h3><p>Use your phone as a mouse</p></div>
+      <div class="art" data-scene="trackpad"></div>
+    </article>
+    <article class="tile" data-k="cast" data-sheet="cast" tabindex="0" role="button" aria-label="Cast PC to phone">
+      <div class="cap"><h3>Cast to phone</h3><p>See the PC on your phone</p></div>
+      <div class="art" data-scene="cast"></div>
+    </article>
+    <article class="tile" data-k="camera" tabindex="0" role="button" aria-label="Phone camera">
+      <div class="cap"><h3>Phone camera</h3><p>Live view of the phone’s camera</p></div>
+      <div class="art" data-scene="camera"></div>
+      <div class="opts"><button class="opt" data-opt="camera.front" data-tip="Use front camera"><i data-i="flip"></i></button></div>
+    </article>
+    <article class="tile" data-k="audio" tabindex="0" role="button" aria-label="Phone sound on PC">
+      <div class="cap"><h3>Phone sound</h3><p>Play the phone’s audio on the PC</p></div>
+      <div class="art" data-scene="audio"></div>
+      <div class="opts"><button class="opt" data-opt="audio.audioBoth" data-tip="Keep playing on phone too"><i data-i="phonewave"></i></button></div>
+    </article>
+    <article class="tile" data-k="hid" tabindex="0" role="button" aria-label="PC keyboard on phone">
+      <div class="cap"><h3>PC keyboard</h3><p>Type on the phone from the PC</p></div>
+      <div class="art" data-scene="hid"></div>
+    </article>
+    <article class="tile" data-k="files" data-sheet="files" tabindex="0" role="button" aria-label="Files">
+      <div class="cap"><h3>Files &amp; apps</h3><p>Send files or install APKs</p></div>
+      <div class="art" data-scene="files"></div>
+    </article>
+  </section>
+</main>
+
+<!-- Phone controls dock -->
+<nav class="dock" id="dock" hidden>
+  <button data-key="back" data-tip="Back"><i data-i="back"></i></button>
+  <button data-key="home" data-tip="Home"><i data-i="home"></i></button>
+  <button data-key="recents" data-tip="Recent apps"><i data-i="recents"></i></button>
+  <span class="sep"></span>
+  <button data-key="voldown" data-tip="Volume down"><i data-i="voldown"></i></button>
+  <button data-key="volup" data-tip="Volume up"><i data-i="volup"></i></button>
+  <button data-key="playpause" data-tip="Play / pause"><i data-i="play"></i></button>
+  <span class="sep"></span>
+  <button data-panel="notifications" data-tip="Notifications"><i data-i="bell"></i></button>
+  <button id="shotBtn" data-tip="Screenshot"><i data-i="camera"></i></button>
+  <button data-key="power" data-tip="Lock / wake"><i data-i="power"></i></button>
+</nav>
+
+<!-- Side sheet -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-art" id="sheetArt"><button class="round close" id="sheetClose" aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="cap sheet-cap"><h2 id="sheetTitle"></h2><p id="sheetDesc"></p></div>
+
+  <div class="pane" data-pane="apps">
+    <div class="pane-row">
+      <label class="search"><i data-i="search"></i><input id="appSearch" aria-label="Search apps"></label>
+      <div class="seg" id="appShape">
+        <button data-v="phone" class="on" data-tip="Phone shape"><i data-i="phone"></i></button>
+        <button data-v="tablet" data-tip="Tablet shape"><i data-i="tablet"></i></button>
+        <button data-v="wide" data-tip="Wide"><i data-i="wide"></i></button>
+      </div>
+      <button class="round sm" id="showSystem" data-tip="Show system apps"><i data-i="android"></i></button>
+    </div>
+    <div class="app-grid" id="appGrid"></div>
+  </div>
+
+  <div class="pane" data-pane="remote">
+    <div class="qr-box"><img id="qrImg" alt="Scan with your phone"></div>
+    <div class="link-row">
+      <i data-i="link"></i><code id="remoteUrl"></code>
+      <button class="round sm" id="copyUrl" data-tip="Copy link"><i data-i="copy"></i></button>
+      <button class="round sm" id="nextUrl" data-tip="Try another network" hidden><i data-i="refresh"></i></button>
+    </div>
+    <div class="peers" id="remoteClients"></div>
+    <div class="gestures">
+      <figure data-tip="Move pointer"><span data-scene="g_move"></span></figure>
+      <figure data-tip="Tap to click"><span data-scene="g_tap"></span></figure>
+      <figure data-tip="Two-finger tap: right-click"><span data-scene="g_right"></span></figure>
+      <figure data-tip="Two-finger drag: scroll"><span data-scene="g_scroll"></span></figure>
+      <figure data-tip="Tap, then hold and drag"><span data-scene="g_drag"></span></figure>
+    </div>
+    <div class="pane-foot">
+      <span class="fine" id="fwNote">Allow PhoneDesk on private networks if Windows asks.</span>
+      <button class="round sm" id="remoteToggle" data-tip="Turn phone remote off"><i data-i="power"></i></button>
+    </div>
+  </div>
+
+  <div class="pane" data-pane="cast">
+    <div class="preview"><video id="castPreview" muted playsinline></video>
+      <button class="cta" id="castToggle" data-tip="Start casting"><i data-i="cast"></i></button>
+      <span class="live-tag" id="castLive" hidden><span></span><b id="castViewers">0</b><i data-i="phone"></i></span>
+    </div>
+    <div class="pane-row">
+      <div class="seg" id="castMode">
+        <button data-v="detail" class="on" data-tip="Sharp text"><i data-i="text"></i></button>
+        <button data-v="motion" data-tip="Smooth motion"><i data-i="motion"></i></button>
+      </div>
+      <div class="seg" id="castFps">
+        <button data-v="30" data-tip="30 fps">30</button>
+        <button data-v="60" class="on" data-tip="60 fps">60</button>
+      </div>
+      <button class="round sm on" id="castAudio" data-tip="Send PC sound"><i data-i="sound"></i></button>
+      <span class="grow"></span>
+      <img id="castQr" class="qr-mini" alt="Scan with your phone" data-tip="Scan on the phone, then open the screen tab">
+    </div>
+    <div class="sources" id="sources"></div>
+  </div>
+
+  <div class="pane" data-pane="files">
+    <div class="drop" id="drop">
+      <div class="drop-art" data-scene="files"></div>
+      <div class="row">
+        <button class="round" id="pickFiles" data-tip="Send files to the phone's Downloads"><i data-i="file"></i></button>
+        <button class="round" id="pickApk" data-tip="Install an app (.apk)"><i data-i="android"></i></button>
+        <button class="round" id="openShots" data-tip="Open recordings folder"><i data-i="film"></i></button>
+      </div>
+    </div>
+    <div class="file-log" id="fileLog"></div>
+  </div>
+
+  <div class="pane" data-pane="settings">
+    <div class="seg big" id="presets">
+      <button data-v="fast" data-tip="Fastest"><i data-i="bolt"></i></button>
+      <button data-v="balanced" class="on" data-tip="Balanced"><i data-i="balance"></i></button>
+      <button data-v="sharp" data-tip="Sharpest"><i data-i="gem"></i></button>
+    </div>
+    <div class="set-grid">
+      <label class="set" data-tip="Max resolution"><i data-i="res"></i>
+        <select data-set="maxSize"><option value="1024">1024</option><option value="1280">1280</option><option value="1600">1600</option><option value="1920">1920</option><option value="0">Full</option></select></label>
+      <label class="set" data-tip="Frame rate"><i data-i="fps"></i>
+        <select data-set="fps"><option value="30">30 fps</option><option value="60">60 fps</option><option value="90">90 fps</option><option value="120">120 fps</option></select></label>
+      <label class="set" data-tip="Bitrate (lower if Wi-Fi stutters)"><i data-i="gauge"></i>
+        <select data-set="bitrate"><option value="4">4 Mb/s</option><option value="8">8 Mb/s</option><option value="12">12 Mb/s</option><option value="20">20 Mb/s</option></select></label>
+      <label class="set" data-tip="Video codec"><i data-i="codec"></i>
+        <select data-set="codec"><option value="h264">H.264</option><option value="h265">H.265</option><option value="av1">AV1</option></select></label>
+    </div>
+    <div class="toggles">
+      <button class="tog" data-set="lowLatency" data-tip="Lowest latency"><i data-i="bolt"></i></button>
+      <button class="tog" data-set="alwaysOnTop" data-tip="Keep windows on top"><i data-i="pin"></i></button>
+      <button class="tog" data-set="hidKeyboard" data-tip="Real keyboard mode (best for shortcuts & games)"><i data-i="keyboard"></i></button>
+      <button class="tog" data-set="stayAwake" data-tip="Keep phone awake"><i data-i="coffee"></i></button>
+    </div>
+    <div class="pane-foot">
+      <span class="fine" id="engineInfo"></span>
+      <button class="round sm" id="updateEngine" data-tip="Update scrcpy"><i data-i="update"></i></button>
+      <button class="round sm" id="openTools" data-tip="Open engine folder"><i data-i="folder"></i></button>
+    </div>
+  </div>
+</aside>
+
+<!-- Wi-Fi dialog -->
+<div class="modal" id="wifiModal" hidden>
+  <div class="modal-card">
+    <button class="round sm close" data-close aria-label="Close"><i data-i="x"></i></button>
+    <div class="modal-art" data-scene="wifi"></div>
+    <div class="cap"><h2>Connect over Wi-Fi</h2><p>Phone and PC must be on the same network</p></div>
+    <div class="seg full" id="wifiTabs">
+      <button data-v="qr" class="on" data-tip="Scan a QR code (Android 11+)"><i data-i="qr"></i></button>
+      <button data-v="pair" data-tip="Pair with a code (Android 11+)"><i data-i="hash"></i></button>
+      <button data-v="usb" data-tip="Switch a USB phone to Wi-Fi"><i data-i="cable"></i></button>
+      <button data-v="ip" data-tip="Enter an address"><i data-i="link"></i></button>
+    </div>
+    <div class="wtab" data-w="qr">
+      <div class="qr-pair">
+        <div class="qr-frame" id="qrFrame"><img id="pairQr" alt="Pairing QR code"><span class="qr-done" id="qrDone" hidden><i data-i="check"></i></span></div>
+        <ol class="qr-steps">
+          <li><span>Developer options › <b>Wireless debugging</b></span></li>
+          <li><span>Tap <b>Pair device with QR code</b></span></li>
+          <li><span>Scan this code from that screen, <b>not the camera app</b></span></li>
+        </ol>
+      </div>
+      <div class="qr-status" id="qrStatus"><span class="spin"></span><span id="qrStatusText">Getting ready…</span>
+        <button class="round sm" id="qrRetry" data-tip="Make a new code" hidden><i data-i="refresh"></i></button></div>
+    </div>
+    <div class="wtab" data-w="pair" hidden>
+      <p class="hint">Wireless debugging › <b>Pair device with pairing code</b>. The addresses fill in by themselves when PhoneDesk finds the phone. Then type the 6-digit code.</p>
+      <input id="pairHost" placeholder="Pairing address · 192.168.1.20:37099" aria-label="Pairing IP address and port">
+      <input id="pairCode" placeholder="Pairing code · 123456" inputmode="numeric" maxlength="6" aria-label="Pairing code">
+      <input id="pairConnect" placeholder="Connect address · 192.168.1.20:41235" aria-label="Wireless debugging IP address and port">
+      <button class="cta wide" id="doPair" aria-label="Pair and connect"><i data-i="check"></i></button>
+    </div>
+    <div class="wtab" data-w="usb" hidden>
+      <p class="hint">Keep the phone plugged in and on the same Wi-Fi. Unplug after this.</p>
+      <button class="cta wide" id="doUsbWifi" aria-label="Switch to Wi-Fi"><i data-i="wifi"></i></button>
+    </div>
+    <div class="wtab" data-w="ip" hidden>
+      <input id="ipConnect" placeholder="192.168.1.20:5555" aria-label="IP address and port">
+      <button class="cta wide" id="doConnect" aria-label="Connect"><i data-i="check"></i></button>
+    </div>
+    <p class="modal-msg" id="wifiMsg"></p>
+  </div>
+</div>
+
+<!-- A phone app asks to pair -->
+<div class="modal" id="pairModal" hidden>
+  <div class="modal-card pair-card">
+    <div class="modal-art" data-scene="wifi"></div>
+    <div class="cap center"><h2 id="pairTitle">A phone wants to connect</h2><p>Connect only if the phone shows the same number.</p></div>
+    <div class="pair-code" id="pairCodeBig">0000</div>
+    <div class="pair-actions">
+      <button class="cta ghost" id="pairNo">Don't connect</button>
+      <button class="cta" id="pairYes">Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add a phone with the app -->
+<div class="modal" id="appModal" hidden>
+  <div class="modal-card">
+    <button class="round sm close" data-close-app aria-label="Close"><i data-i="x"></i></button>
+    <div class="cap"><h2>Add a phone</h2><p>Install the PhoneDesk app, then tap this PC in it.</p></div>
+    <div class="app-get">
+      <div class="apk-box">
+        <img class="apk-qr" alt="Scan to download the PhoneDesk app">
+        <button class="apk-missing round" data-apk-folder data-tip="Put PhoneDesk.apk in this folder, then reopen PhoneDesk"><i data-i="folder"></i></button>
+      </div>
+      <ol class="steps">
+        <li><span>Scan to install <b>PhoneDesk</b> on the phone</span></li>
+        <li><span>Open it and tap <b class="pc-name">this PC</b></span></li>
+        <li><span>Click <b>Connect</b> here when the numbers match</span></li>
+      </ol>
+    </div>
+    <p class="fine pc-addr"></p>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="tip" id="tip"></div>
+<script src="icons.js"></script>
+<script src="illustrations.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -39,15 +39,14 @@ jobs:
         with: { name: apk, path: desktop/phone-app }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Build Windows installers (64-bit and 32-bit)
+      - name: Build Windows installers (x64 and Arm)
         shell: bash
         working-directory: desktop
         run: |
           exec > >(tee ../windows-build.log) 2>&1
           npm install --no-audit --no-fund
           npx electron-builder --win nsis --x64 --publish never
-          npx electron-builder --win nsis --ia32 --publish never
-          mv dist/PhoneDesk-Setup-ia32.exe dist/PhoneDesk-Setup-x86.exe
+          npx electron-builder --win nsis --arm64 --publish never
           ls dist
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "desktop/dist/PhoneDesk-Setup-*.exe" }
@@ -96,12 +95,12 @@ jobs:
           files: |
             out/PhoneDesk.apk
             out/PhoneDesk-Setup-x64.exe
-            out/PhoneDesk-Setup-x86.exe
+            out/PhoneDesk-Setup-arm64.exe
             out/PhoneDesk-mac-arm64.dmg
             out/PhoneDesk-mac-x64.dmg
           body: |
             Download from the website: https://thomaschackoks.github.io/phonedesk-android/
-            - **Windows 64-bit:** PhoneDesk-Setup-x64.exe · **32-bit:** PhoneDesk-Setup-x86.exe
+            - **Windows:** PhoneDesk-Setup-x64.exe (most PCs) · PhoneDesk-Setup-arm64.exe (Windows on Arm, e.g. Snapdragon)
             - **Mac:** PhoneDesk-mac-arm64.dmg (Apple silicon) · PhoneDesk-mac-x64.dmg (Intel)
             - **Android:** PhoneDesk.apk
       - name: Keep the newest APK on the apk branch

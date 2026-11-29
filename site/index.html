@@ -193,10 +193,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
         <article class="plat" data-os="windows">
           <span class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg></span>
           <h3>Windows</h3>
-          <p>Windows 10 and 11.</p>
+          <p>Windows 10 and 11, 64-bit. Use the Arm version on Snapdragon laptops.</p>
           <div class="links">
             <a class="btn primary" data-file="PhoneDesk-Setup-x64.exe" href="#">Download 64-bit</a>
-            <a class="btn quiet" data-file="PhoneDesk-Setup-x86.exe" href="#">Download 32-bit</a>
+            <a class="btn quiet" data-file="PhoneDesk-Setup-arm64.exe" href="#">Windows on Arm</a>
           </div>
         </article>
         <article class="plat" data-os="mac">
@@ -324,12 +324,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wr
   if (isIOS) set('Use your iPhone as a trackpad', null, 'ios', 'iPhones work in Safari, with no app needed. See the iPhone card below.');
   else if (/Android/.test(ua)) set('Download the Android app', 'PhoneDesk.apk', 'android', 'Then install PhoneDesk on your computer too: <a href="#download">Windows or Mac</a>.');
   else if (/Windows/.test(ua)) {
-    // Browsers report 64-bit Windows almost everywhere; switch to 32-bit only when the browser says so.
-    const x86 = /Windows NT [\d.]+;(?!.*(Win64|WOW64|x64))/.test(ua) && /i686|Win32/.test(ua);
-    set('Download for Windows', x86 ? 'PhoneDesk-Setup-x86.exe' : 'PhoneDesk-Setup-x64.exe', 'windows', `Windows 10 and 11, ${x86 ? '32' : '64'}-bit. <a href="#download">Other versions</a>`);
+    set('Download for Windows', 'PhoneDesk-Setup-x64.exe', 'windows', 'Windows 10 and 11, 64-bit. <a href="#download">Other versions</a>');
+    // Chrome and Edge can say when the PC has an Arm chip (Snapdragon laptops).
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      navigator.userAgentData.getHighEntropyValues(['bitness']).then(v => {
-        if (v.bitness === '32') { btn.href = REPO + 'PhoneDesk-Setup-x86.exe'; note.innerHTML = 'Windows 10 and 11, 32-bit. <a href="#download">Other versions</a>'; }
+      navigator.userAgentData.getHighEntropyValues(['architecture']).then(v => {
+        if (v.architecture === 'arm') { btn.href = REPO + 'PhoneDesk-Setup-arm64.exe'; note.innerHTML = 'For Windows on Arm. <a href="#download">Other versions</a>'; }
       }).catch(() => {});
     }
   } else if (/Macintosh|Mac OS X/.test(ua)) {

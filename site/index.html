@@ -63,6 +63,31 @@ b { color: var(--ink); font-weight: 600; }
 .ctas { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 40px; }
 .note { margin-top: 18px; font-size: 14px; color: var(--grey); }
 
+/* split download button with a version menu */
+.split { position: relative; display: inline-flex; }
+.split .split-main { border-radius: 12px 0 0 12px; }
+.split .split-toggle { width: 48px; padding: 0; border-radius: 0 12px 12px 0; border-left: 1px solid rgba(255,255,255,.3); }
+.split .split-toggle svg { width: 18px; height: 18px; transition: transform .15s; }
+.split .split-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.split .split-toggle[aria-expanded="true"] { background: var(--cobalt-d); }
+.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; min-width: 300px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 36px rgba(29,29,31,.10); text-align: left; animation: menuIn .14s ease-out; }
+.menu[hidden] { display: none; }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px); } }
+.menu .group { font-size: 12px; font-weight: 600; color: var(--grey); padding: 8px 12px 4px; }
+.menu hr { border: 0; border-top: 1px solid var(--soft); margin: 6px 4px; }
+.menu a { display: grid; grid-template-columns: 1fr 20px; column-gap: 14px; padding: 10px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; outline: none; }
+.menu a .t { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.menu a .s { font-size: 13px; color: var(--grey); grid-column: 1; }
+.menu a .tick { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 18px; height: 18px; color: var(--cobalt); visibility: hidden; }
+.menu a[aria-checked="true"] .tick { visibility: visible; }
+.menu a:hover, .menu a:focus { background: var(--mist); }
+.menu a:focus-visible { box-shadow: inset 0 0 0 2px var(--cobalt); }
+@media (max-width: 640px) {
+  .split { display: flex; width: 100%; }
+  .split .split-main { flex: 1; }
+  .menu { left: 0; right: 0; min-width: 0; }
+}
+
 /* hero */
 .hero { padding: clamp(56px, 8vw, 104px) 0 clamp(80px, 10vw, 120px); text-align: center; }
 .hero .app-icon { width: 72px; height: 72px; margin: 0 auto 28px; display: block; }
@@ -261,10 +286,11 @@ footer a { color: var(--grey); }
       <h1>Your phone.<br>On your PC.</h1>
       <p class="lede">Use your Android phone in a window. Hear its sound, use its camera, move files and see its notifications. <b>All over your own Wi-Fi.</b></p>
       <div class="ctas">
-        <a class="btn primary" id="heroBtn" href="#download">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
-          <span id="heroLabel">Download for Windows</span>
-        </a>
+        <div class="split" data-split>
+          <a class="btn primary split-main" id="heroBtn" data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl" id="heroLabel">Download for Windows</span></a>
+          <button class="btn primary split-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="heroMenu" aria-label="Choose a version"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="menu" id="heroMenu" role="menu" aria-label="Versions" hidden><p class="group" role="presentation">Windows</p><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-x64.exe" data-label="Download for Windows" href="#"><span class="t">Windows 64-bit</span><span class="s">Most Windows 10 and 11 PCs</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-arm64.exe" data-label="Download for Windows on Arm" href="#"><span class="t">Windows on Arm</span><span class="s">Laptops with Snapdragon chips</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><hr role="presentation"><p class="group" role="presentation">Android</p><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk.apk" data-label="Download the Android app" href="#"><span class="t">Android app</span><span class="s">APK for Android 10 or newer</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></div>
+        </div>
         <a class="btn outline" id="heroAlt" data-file="PhoneDesk.apk" href="#download">Get the Android app</a>
       </div>
       <p class="note" id="heroNote">Free. Windows 10 and 11, with a companion app for Android 10 or newer.</p>
@@ -391,10 +417,13 @@ footer a { color: var(--grey); }
         <article class="plat" data-os="windows">
           <div class="os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></div>
           <h3>Windows</h3>
-          <p>Windows 10 and 11. Pick the Arm version for laptops with Snapdragon chips.</p>
+          <p>Windows 10 and 11. Laptops with Snapdragon chips need Windows on Arm, in the menu.</p>
           <div class="actions">
-            <a class="btn primary" data-file="PhoneDesk-Setup-x64.exe" href="#">Download</a>
-            <a class="btn outline" data-file="PhoneDesk-Setup-arm64.exe" href="#">Windows on Arm</a>
+            <div class="split" data-split>
+          <a class="btn primary split-main"  data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl">Download for Windows</span></a>
+          <button class="btn primary split-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="winMenu" aria-label="Choose a version"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="menu" id="winMenu" role="menu" aria-label="Versions" hidden><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-x64.exe" data-label="Download for Windows" href="#"><span class="t">Windows 64-bit</span><span class="s">Most Windows 10 and 11 PCs</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-arm64.exe" data-label="Download for Windows on Arm" href="#"><span class="t">Windows on Arm</span><span class="s">Laptops with Snapdragon chips</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></div>
+        </div>
           </div>
         </article>
         <article class="plat" data-os="android">

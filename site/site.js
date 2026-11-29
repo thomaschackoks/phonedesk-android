@@ -8,31 +8,78 @@
   document.querySelectorAll('[data-file]').forEach(a => { a.href = REPO + a.dataset.file; a.setAttribute('download', ''); });
   document.querySelectorAll('[data-scene]').forEach(el => { el.innerHTML = (window.SCENES || {})[el.dataset.scene] || ''; });
 
+  // Split download buttons: the main part downloads the chosen version, the arrow opens a menu of versions.
+  const NOTES = {
+    'PhoneDesk-Setup-x64.exe': 'Free. Windows 10 and 11, 64-bit.',
+    'PhoneDesk-Setup-arm64.exe': 'Free. For Windows on Arm laptops.',
+    'PhoneDesk.apk': 'Free. Android 10 or newer. Install PhoneDesk on your PC too.',
+  };
+  const note = document.getElementById('heroNote');
+  const splits = [...document.querySelectorAll('[data-split]')];
+
+  function choose(split, file) {
+    const item = split.querySelector(`.menu [data-file="${file}"]`);
+    if (!item) return;
+    const main = split.querySelector('.split-main');
+    main.href = REPO + file; main.setAttribute('download', '');
+    split.querySelector('.lbl').textContent = item.dataset.label;
+    split.querySelectorAll('.menu a').forEach(a => a.setAttribute('aria-checked', String(a === item)));
+    if (split.contains(document.getElementById('heroBtn'))) note.textContent = NOTES[file];
+  }
+
+  splits.forEach(split => {
+    const toggle = split.querySelector('.split-toggle'), menu = split.querySelector('.menu');
+    const items = [...menu.querySelectorAll('a')];
+    const open = () => {
+      splits.forEach(o => o !== split && o.close && o.close(false));
+      menu.hidden = false; toggle.setAttribute('aria-expanded', 'true');
+      (items.find(a => a.getAttribute('aria-checked') === 'true') || items[0]).focus();
+    };
+    const close = (refocus = true) => {
+      if (menu.hidden) return;
+      menu.hidden = true; toggle.setAttribute('aria-expanded', 'false');
+      if (refocus) toggle.focus();
+    };
+    split.close = close;
+    toggle.addEventListener('click', () => (menu.hidden ? open() : close()));
+    toggle.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
+    menu.addEventListener('keydown', (e) => {
+      const i = items.indexOf(document.activeElement);
+      const go = (n) => { e.preventDefault(); items[(n + items.length) % items.length].focus(); };
+      if (e.key === 'ArrowDown') go(i + 1);
+      else if (e.key === 'ArrowUp') go(i - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(items.length - 1);
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'Tab') close(false);
+      else if (e.key === ' ') { e.preventDefault(); document.activeElement.click(); }
+    });
+    // Picking a version downloads it and makes it the button's choice.
+    items.forEach(a => a.addEventListener('click', () => { choose(split, a.dataset.file); close(); }));
+  });
+  document.addEventListener('pointerdown', (e) => splits.forEach(sp => { if (!sp.contains(e.target)) sp.close(false); }));
+
   const ua = navigator.userAgent;
-  const btn = document.getElementById('heroBtn'), label = document.getElementById('heroLabel');
-  const alt = document.getElementById('heroAlt'), note = document.getElementById('heroNote');
+  const alt = document.getElementById('heroAlt');
   const mark = (os) => {
     const card = document.querySelector(`.plat[data-os="${os}"]`);
     if (!card) return;
     card.classList.add('mine');
     card.insertAdjacentHTML('beforeend', '<span class="mine-tag">Your device</span>');
   };
-  const point = (a, file) => { a.href = REPO + file; a.setAttribute('download', ''); };
+  splits.forEach(sp => choose(sp, 'PhoneDesk-Setup-x64.exe'));
   if (/Android/.test(ua)) {
-    label.textContent = 'Download the Android app'; point(btn, 'PhoneDesk.apk'); mark('android');
+    choose(splits[0], 'PhoneDesk.apk'); mark('android');
     alt.textContent = 'Get it for Windows'; alt.href = '#download'; alt.removeAttribute('download');
-    note.textContent = 'Free. Android 10 or newer. Install PhoneDesk on your PC too.';
   } else if (/Windows/.test(ua)) {
-    point(btn, 'PhoneDesk-Setup-x64.exe'); mark('windows');
-    note.innerHTML = 'Free. Windows 10 and 11, 64-bit. <a href="#download">Other versions</a>';
+    mark('windows');
     // Chrome and Edge can say when the PC has an Arm chip (Snapdragon laptops).
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
       navigator.userAgentData.getHighEntropyValues(['architecture']).then(v => {
-        if (v.architecture === 'arm') { point(btn, 'PhoneDesk-Setup-arm64.exe'); note.innerHTML = 'Free. For Windows on Arm. <a href="#download">Other versions</a>'; }
+        if (v.architecture === 'arm') splits.forEach(sp => choose(sp, 'PhoneDesk-Setup-arm64.exe'));
       }).catch(() => {});
     }
   } else {
-    label.textContent = 'Download';
     note.textContent = 'Free, for Windows PCs and Android phones.';
   }
 

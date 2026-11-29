@@ -14,7 +14,6 @@ Use your Android phone on your Windows PC: mirror and control it, hear its sound
 
 Or open **Releases** on the right of this page. Each build has:
 - **PhoneDesk-Setup-x64.exe** for Windows 10 and 11, and **PhoneDesk-Setup-arm64.exe** for Windows on Arm (Snapdragon). Run it, and it adds a Start menu and desktop shortcut. It also allows PhoneDesk on private networks in Windows Firewall, so phones can find the PC.
-- **PhoneDesk-mac-arm64.dmg** / **PhoneDesk-mac-x64.dmg** for Macs with Apple silicon / Intel.
 - **PhoneDesk.apk** for Android 10 and newer. It's also built into the Windows app, which shows a QR code so any phone can install it straight from the PC.
 
 ## Two ways to connect

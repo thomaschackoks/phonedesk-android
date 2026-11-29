@@ -1,0 +1,440 @@
+package com.thomas.phonedesk
+
+import android.Manifest
+import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.provider.Settings
+import okio.ByteString
+import org.json.JSONObject
+import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Keeps the phone connected to the PC (as a foreground service) and does what the PC asks:
+ * share the screen and sound, tap and type, press buttons, receive files.
+ */
+class LinkService : Service(), Link.Handler2, Link.Listener {
+
+    companion object {
+        const val ACTION_CONNECT = "connect"
+        const val ACTION_PROJECTION = "projection"
+        const val ACTION_STOP_SHARING = "stop_sharing"
+        const val ACTION_DISCONNECT = "disconnect"
+        private const val CHANNEL = "link"
+        private const val CHANNEL_ALERT = "alerts"
+        private const val NOTIF_ID = 1
+        private const val NOTIF_ASK = 2
+
+        @Volatile var running: LinkService? = null
+            private set
+
+        fun start(ctx: Context, pc: PcInfo? = null) {
+            val i = Intent(ctx, LinkService::class.java).setAction(ACTION_CONNECT)
+            if (pc != null) i.putExtra("pcId", pc.pcId).putExtra("name", pc.name).putExtra("host", pc.host).putExtra("port", pc.port)
+            ctx.startForegroundService(i)
+        }
+
+        /** Called when a permission changes, so the PC knows what this phone can do. */
+        fun statusChanged(ctx: Context) { running?.sendStatus() }
+
+        fun hello(ctx: Context): JSONObject {
+            val p = Prefs(ctx)
+            val name = Settings.Global.getString(ctx.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+            return Link.msg(
+                "hello",
+                "id" to p.deviceId, "name" to name, "maker" to Build.MANUFACTURER, "model" to Build.MODEL,
+                "android" to Build.VERSION.RELEASE, "sdk" to Build.VERSION.SDK_INT, "token" to p.token,
+                "app" to BuildConfigLite.VERSION
+            )
+        }
+
+        /** Send files to the PC. Blocking; call from a background thread. Returns how many were sent. */
+        fun sendFiles(ctx: Context, uris: List<Uri>, progress: (Int, Int) -> Unit = { _, _ -> }): Int {
+            var sent = 0
+            for ((i, uri) in uris.withIndex()) {
+                if (!Link.isConnected) break
+                var name = "file"
+                var size = -1L
+                try {
+                    ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) {
+                            name = c.getString(0) ?: name
+                            if (!c.isNull(1)) size = c.getLong(1)
+                        }
+                    }
+                    val id = nextTransfer.incrementAndGet()
+                    Link.send(Link.msg("file-begin", "id" to id, "name" to name, "size" to size))
+                    ctx.contentResolver.openInputStream(uri)?.use { input ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            while (Link.queued() > 2_000_000 && Link.isConnected) Thread.sleep(15)
+                            val out = ByteBuffer.allocate(5 + n).order(ByteOrder.BIG_ENDIAN)
+                            out.put(3.toByte()); out.putInt(id); out.put(buf, 0, n)
+                            Link.sendBinary(out.array())
+                        }
+                    }
+                    Link.send(Link.msg("file-end", "id" to id))
+                    sent++
+                } catch (_: Exception) {}
+                progress(i + 1, uris.size)
+            }
+            return sent
+        }
+
+        private val nextTransfer = AtomicInteger(1000)
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var prefs: Prefs
+    private var projection: MediaProjection? = null
+    private var screen: ScreenStreamer? = null
+    private var audio: AudioStreamer? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var wantVideo = true
+    private var wantAudio = true
+    private var mirrorOpts = JSONObject()
+    private var retries = 0
+    private var userClosed = false
+    private val incoming = HashMap<Int, Pair<Uri, OutputStream>>()
+    private val incomingNames = HashMap<Int, String>()
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        running = this
+        prefs = Prefs(this)
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Connection to PC", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, "Requests from PC", NotificationManager.IMPORTANCE_HIGH))
+        Link.handler = this
+        Link.addListener(this)
+        main.postDelayed(statusTick, 30_000)
+    }
+
+    override fun onDestroy() {
+        running = null
+        stopSharing()
+        Link.removeListener(this)
+        if (Link.handler === this) Link.handler = null
+        Link.close()
+        main.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    private fun foreground(sharing: Boolean) {
+        val type = if (sharing) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+        else ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        startForeground(NOTIF_ID, buildNotification(), type)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        foreground(projection != null)
+        when (intent?.action) {
+            ACTION_PROJECTION -> onProjectionResult(intent)
+            ACTION_STOP_SHARING -> { stopSharing(); Link.send(Link.msg("mirror", "state" to "stopped")) }
+            ACTION_DISCONNECT -> { userClosed = true; stopSharing(); Link.close(); stopSelf() }
+            else -> {
+                userClosed = false
+                val host = intent?.getStringExtra("host")
+                if (intent != null && host != null) {
+                    val pc = PcInfo(intent.getStringExtra("pcId") ?: "", intent.getStringExtra("name") ?: "PC", host, intent.getIntExtra("port", 7777))
+                    connect(pc)
+                } else if (!Link.isConnected) {
+                    prefs.pc?.let { connect(it) }
+                }
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun connect(pc: PcInfo) {
+        retries = 0
+        Link.connect(pc, hello(this))
+    }
+
+    // ---------- Notification ----------
+    private fun buildNotification(): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val pcName = Link.pc?.name ?: prefs.pc?.name ?: "your PC"
+        val text = when {
+            projection != null -> "Sharing your screen with $pcName"
+            Link.state == Link.State.CONNECTED -> "Connected to $pcName"
+            Link.state == Link.State.PAIRING -> "Confirm the number on $pcName"
+            else -> "Looking for $pcName…"
+        }
+        val b = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle("PhoneDesk")
+            .setContentText(text)
+            .setOngoing(true)
+            .setContentIntent(open)
+        if (projection != null) {
+            val stop = PendingIntent.getService(this, 1, Intent(this, LinkService::class.java).setAction(ACTION_STOP_SHARING), PendingIntent.FLAG_IMMUTABLE)
+            b.addAction(Notification.Action.Builder(null, "Stop sharing", stop).build())
+        } else {
+            val dis = PendingIntent.getService(this, 2, Intent(this, LinkService::class.java).setAction(ACTION_DISCONNECT), PendingIntent.FLAG_IMMUTABLE)
+            b.addAction(Notification.Action.Builder(null, "Disconnect", dis).build())
+        }
+        return b.build()
+    }
+
+    private fun refreshNotification() {
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
+    }
+
+    override fun onLinkChanged() { refreshNotification() }
+
+    // ---------- Link events ----------
+    override fun onOpen() {
+        retries = 0
+        Link.pc?.let { prefs.pc = it }
+        sendStatus()
+    }
+
+    override fun onClosed() {
+        main.post {
+            stopSharing()
+            if (userClosed || Link.state == Link.State.DENIED) return@post
+            // Reconnect with growing pauses; every few tries, look the PC up again in case its address changed.
+            val delay = minOf(20_000L, 2_000L * (1 shl minOf(retries, 4)))
+            retries++
+            main.postDelayed({ reconnect() }, delay)
+        }
+    }
+
+    private fun reconnect() {
+        if (userClosed || Link.isConnected || Link.state == Link.State.CONNECTING) return
+        val saved = prefs.pc ?: return
+        if (retries % 3 == 2) {
+            Thread {
+                val found = Discovery.find(this, 2000).firstOrNull { it.pcId == saved.pcId }
+                main.post { Link.connect(found ?: saved, hello(this)) }
+            }.start()
+        } else {
+            Link.connect(saved, hello(this))
+        }
+    }
+
+    override fun onMessage(o: JSONObject) {
+        val ctl = ControlService.instance
+        when (o.optString("t")) {
+            "paired" -> {
+                prefs.token = o.optString("token")
+                Link.pc?.let { prefs.pc = it.copy(pcId = o.optString("pcId", it.pcId)) }
+            }
+            "ping" -> Link.send(Link.msg("pong", "at" to o.opt("at")))
+            "mirror-start" -> main.post { startSharing(o) }
+            "mirror-stop" -> main.post { stopSharing(); Link.send(Link.msg("mirror", "state" to "stopped")) }
+            "keyframe" -> screen?.requestKeyFrame()
+            "tap" -> ctl?.tap(o.optDouble("x"), o.optDouble("y")) ?: needControl()
+            "long" -> ctl?.longPress(o.optDouble("x"), o.optDouble("y")) ?: needControl()
+            "swipe" -> ctl?.swipe(o.optDouble("x1"), o.optDouble("y1"), o.optDouble("x2"), o.optDouble("y2"), o.optLong("ms", 300)) ?: needControl()
+            "scroll" -> ctl?.scroll(o.optDouble("x"), o.optDouble("y"), o.optDouble("dy")) ?: needControl()
+            "key" -> if (ctl != null) ctl.key(o.optString("k")) else needControl()
+            "text" -> ctl?.type(o.optString("s")) ?: needControl()
+            "backspace" -> ctl?.backspace() ?: needControl()
+            "enter" -> ctl?.enter() ?: needControl()
+            "file-begin" -> fileBegin(o.optInt("id"), o.optString("name", "file"))
+            "file-end" -> fileEnd(o.optInt("id"))
+            "forget" -> { prefs.token = null; prefs.pc = null; userClosed = true; Link.close(); stopSelf() }
+        }
+    }
+
+    private fun needControl() {
+        Link.send(Link.msg("need", "what" to "control"))
+    }
+
+    override fun onBinary(b: ByteString) {
+        if (b.size < 5 || b[0].toInt() != 3) return
+        val id = ((b[1].toInt() and 0xFF) shl 24) or ((b[2].toInt() and 0xFF) shl 16) or ((b[3].toInt() and 0xFF) shl 8) or (b[4].toInt() and 0xFF)
+        val out = incoming[id]?.second ?: return
+        try { out.write(b.substring(5).toByteArray()) } catch (_: Exception) {}
+    }
+
+    // ---------- Sharing the screen and sound ----------
+    private fun startSharing(o: JSONObject) {
+        mirrorOpts = o
+        wantVideo = o.optBoolean("video", true)
+        wantAudio = o.optBoolean("audio", true)
+        val p = projection
+        if (p != null) {
+            // Already sharing: just adjust what's being sent.
+            if (wantVideo && screen == null) startScreen(p)
+            if (!wantVideo) { screen?.stop(); screen = null }
+            if (wantAudio && audio == null) startAudio(p)
+            if (!wantAudio) { audio?.stop(); audio = null }
+            screen?.requestKeyFrame()
+            Link.send(Link.msg("mirror", "state" to "started"))
+            return
+        }
+        askForProjection()
+    }
+
+    /** Android must ask the user each time. If this app can't open the prompt from the background, a notification does. */
+    private fun askForProjection() {
+        val i = Intent(this, ProjectionActivity::class.java)
+            .putExtra(ProjectionActivity.EXTRA_VIDEO, wantVideo)
+            .putExtra(ProjectionActivity.EXTRA_AUDIO, wantAudio)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pi = PendingIntent.getActivity(this, 3, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val pcName = Link.pc?.name ?: "your PC"
+        val n = Notification.Builder(this, CHANNEL_ALERT)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle("Show your screen on $pcName?")
+            .setContentText("Tap to start")
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_CALL)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ASK, n)
+        try { startActivity(i) } catch (_: Exception) {}
+        Link.send(Link.msg("mirror", "state" to "asking"))
+    }
+
+    private fun onProjectionResult(intent: Intent) {
+        getSystemService(NotificationManager::class.java).cancel(NOTIF_ASK)
+        val code = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED)
+        @Suppress("DEPRECATION")
+        val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("data", Intent::class.java) else intent.getParcelableExtra("data")
+        if (code != Activity.RESULT_OK || data == null) {
+            Link.send(Link.msg("mirror", "state" to "declined"))
+            return
+        }
+        wantVideo = intent.getBooleanExtra(ProjectionActivity.EXTRA_VIDEO, wantVideo)
+        wantAudio = intent.getBooleanExtra(ProjectionActivity.EXTRA_AUDIO, wantAudio)
+        // The foreground type must include media projection before the projection is created.
+        projection = null
+        try {
+            startForeground(NOTIF_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } catch (_: Exception) {}
+        val mpm = getSystemService(MediaProjectionManager::class.java)
+        val p = try { mpm.getMediaProjection(code, data) } catch (e: Exception) { null }
+        if (p == null) { Link.send(Link.msg("mirror", "state" to "failed")); foreground(false); return }
+        p.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() { main.post { if (projection === p) { stopSharing(); Link.send(Link.msg("mirror", "state" to "stopped")) } } }
+        }, main)
+        projection = p
+        refreshNotification()
+        val wm = applicationContext.getSystemService(WifiManager::class.java)
+        @Suppress("DEPRECATION")
+        val lockMode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        wifiLock = wm.createWifiLock(lockMode, "phonedesk").apply { setReferenceCounted(false); acquire() }
+        if (wantVideo) startScreen(p)
+        if (wantAudio) startAudio(p)
+        Link.send(Link.msg("mirror", "state" to "started"))
+    }
+
+    private fun startScreen(p: MediaProjection) {
+        val s = ScreenStreamer(this, p) { w, h -> Link.send(Link.msg("mirror", "state" to "size", "w" to w, "h" to h)) }
+        s.maxSize = mirrorOpts.optInt("maxSize", 1600)
+        s.bitrate = mirrorOpts.optInt("bitrate", 8) * 1_000_000
+        s.fps = mirrorOpts.optInt("fps", 60)
+        screen = s
+        s.start()
+    }
+
+    private fun startAudio(p: MediaProjection) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Link.send(Link.msg("need", "what" to "audio"))
+            return
+        }
+        val a = AudioStreamer(p)
+        if (a.start()) audio = a else Link.send(Link.msg("need", "what" to "audio"))
+    }
+
+    private fun stopSharing() {
+        screen?.stop(); screen = null
+        audio?.stop(); audio = null
+        val p = projection
+        projection = null
+        try { p?.stop() } catch (_: Exception) {}
+        try { wifiLock?.release() } catch (_: Exception) {}
+        wifiLock = null
+        if (p != null) {
+            try { foreground(false) } catch (_: Exception) {}
+        }
+    }
+
+    // ---------- Files from the PC → Downloads/PhoneDesk ----------
+    private fun fileBegin(id: Int, name: String) {
+        try {
+            val v = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/PhoneDesk")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return
+            val out = contentResolver.openOutputStream(uri) ?: return
+            incoming[id] = Pair(uri, out)
+            incomingNames[id] = name
+        } catch (_: Exception) {}
+    }
+
+    private fun fileEnd(id: Int) {
+        val (uri, out) = incoming.remove(id) ?: return
+        val name = incomingNames.remove(id) ?: "file"
+        try { out.close() } catch (_: Exception) {}
+        try {
+            contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (_: Exception) {}
+        Link.send(Link.msg("file-saved", "id" to id, "name" to name))
+        val open = PendingIntent.getActivity(this, 4, Intent(Intent.ACTION_VIEW).setDataAndType(uri, contentResolver.getType(uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(this, CHANNEL_ALERT)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle("Received from ${Link.pc?.name ?: "PC"}")
+            .setContentText("$name · Downloads/PhoneDesk")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(1000 + (id % 1000), n)
+    }
+
+    // ---------- Status (battery, what's allowed) ----------
+    private val statusTick = object : Runnable {
+        override fun run() { sendStatus(); main.postDelayed(this, 30_000) }
+    }
+
+    fun sendStatus() {
+        if (!Link.isConnected) return
+        val bm = getSystemService(BatteryManager::class.java)
+        Link.send(
+            Link.msg(
+                "status",
+                "battery" to bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                "charging" to bm.isCharging,
+                "control" to ControlService.isOn(),
+                "audio" to (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED),
+                "notif" to NotifService.isOn(this),
+                "sharing" to (projection != null)
+            )
+        )
+    }
+}
+
+/** App version without relying on generated BuildConfig. */
+object BuildConfigLite { const val VERSION = "1.0" }

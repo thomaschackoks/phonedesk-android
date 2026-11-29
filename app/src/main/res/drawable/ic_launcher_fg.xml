@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A monitor with a phone in front of it, on a 108dp adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55"
+        android:pathData="M34,38h34a4,4 0,0 1,4 4v20a4,4 0,0 1,-4 4H34a4,4 0,0 1,-4 -4V42a4,4 0,0 1,4 -4z"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55" android:pathData="M45,66h12v5H45z"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55" android:pathData="M41,71h20a1.5,1.5 0,0 1,0 3H41a1.5,1.5 0,0 1,0 -3z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M64,46h11a4,4 0,0 1,4 4v22a4,4 0,0 1,-4 4H64a4,4 0,0 1,-4 -4V50a4,4 0,0 1,4 -4z"/>
+    <path android:fillColor="#2E4BE8" android:pathData="M66,52h7a1,1 0,0 1,1 1v2a1,1 0,0 1,-1 1h-7a1,1 0,0 1,-1 -1v-2a1,1 0,0 1,1 -1z"/>
+</vector>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laptop + Wi-Fi + phone, same style as the PC app. Uses theme colours. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="160dp"
+    android:viewportWidth="320" android:viewportHeight="160">
+    <path android:fillColor="#14000000" android:pathData="M60,146a100,8 0,1 0,200 0a100,8 0,1 0,-200 0z"/>
+    <path android:fillColor="@color/dev" android:pathData="M46,34h130a8,8 0,0 1,8 8v76H38V42a8,8 0,0 1,8 -8z"/>
+    <path android:fillColor="@color/scr" android:pathData="M48,44h126v68H48z"/>
+    <path android:fillColor="@color/dev2" android:pathData="M24,118h174l-10,14H34z"/>
+    <path android:fillColor="@color/ui" android:pathData="M60,58h70a2,2 0,0 1,0 4H60a2,2 0,0 1,0 -4zM60,70h50a2,2 0,0 1,0 4H60a2,2 0,0 1,0 -4zM60,82h60a2,2 0,0 1,0 4H60a2,2 0,0 1,0 -4z"/>
+    <path android:strokeColor="@color/accent" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M196,70a24,24 0,0 1,32 0M203,80a13,13 0,0 1,18 0"/>
+    <path android:fillColor="@color/accent" android:pathData="M208.5,89a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z"/>
+    <path android:fillColor="@color/dev" android:pathData="M250,30h36a9,9 0,0 1,9 9v88a9,9 0,0 1,-9 9h-36a9,9 0,0 1,-9 -9V39a9,9 0,0 1,9 -9z"/>
+    <path android:fillColor="@color/scr" android:pathData="M253,36h30a6,6 0,0 1,6 6v82a6,6 0,0 1,-6 6h-30a6,6 0,0 1,-6 -6V42a6,6 0,0 1,6 -6z"/>
+    <path android:fillColor="@color/accent" android:pathData="M257,60h22a3,3 0,0 1,0 6h-22a3,3 0,0 1,0 -6z"/>
+    <path android:fillColor="@color/ui" android:pathData="M257,72h16a2,2 0,0 1,0 4h-16a2,2 0,0 1,0 -4z"/>
+</vector>

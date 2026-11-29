@@ -20,7 +20,7 @@
   const point = (a, file) => { a.href = REPO + file; a.setAttribute('download', ''); };
   if (/Android/.test(ua)) {
     label.textContent = 'Download the Android app'; point(btn, 'PhoneDesk.apk'); mark('android');
-    alt.textContent = 'Get it for Windows'; alt.href = '#download';
+    alt.textContent = 'Get it for Windows'; alt.href = '#download'; alt.removeAttribute('download');
     note.textContent = 'Free. Android 10 or newer. Install PhoneDesk on your PC too.';
   } else if (/Windows/.test(ua)) {
     point(btn, 'PhoneDesk-Setup-x64.exe'); mark('windows');
@@ -130,7 +130,7 @@
 
   // Start when the hero is on screen.
   let started = false;
-  new IntersectionObserver((es) => { if (!started && es[0].isIntersecting) { started = true; play(); } }, { threshold: .3 }).observe(svg);
+  new IntersectionObserver((es) => { if (!started && es[0].isIntersecting) { started = true; play(); } }, { threshold: .25 }).observe(svg);
 
   // A slight tilt that follows the pointer.
   const stage = document.getElementById('stage');
@@ -144,18 +144,11 @@
     stage.addEventListener('pointerleave', () => { holder.style.setProperty('--ry', '0deg'); holder.style.setProperty('--rx', '0deg'); });
   }
 
-  // ---------- the day: change the scene as the chapters scroll past ----------
-  document.getElementById('dayArt').innerHTML = ART.day();
-  const scenes = [...document.querySelectorAll('.scene')];
-  const chapters = [...document.querySelectorAll('.chapter')];
-  const ticks = [...document.querySelectorAll('#ticks span')];
-  const show = (n) => {
-    scenes.forEach((s, i) => s.classList.toggle('on', i === n));
-    chapters.forEach((c, i) => c.classList.toggle('on', i === n));
-    ticks.forEach((t, i) => t.classList.toggle('on', i <= n));
-  };
+  // ---------- the day: each moment draws its scene and animates while on screen ----------
+  const moments = [...document.querySelectorAll('.moment')];
+  moments.forEach(m => { m.querySelector('.frame').innerHTML = ART.dayScene(+m.dataset.moment); });
   const io = new IntersectionObserver((es) => {
-    es.forEach(e => { if (e.isIntersecting) show(+e.target.dataset.step); });
-  }, { rootMargin: matchMedia('(max-width: 960px)').matches ? '-60% 0px -32% 0px' : '-45% 0px -45% 0px' });
-  chapters.forEach(c => io.observe(c));
+    es.forEach(e => e.target.classList.toggle('play', e.isIntersecting));
+  }, { rootMargin: '-10% 0px -10% 0px' });
+  moments.forEach(m => io.observe(m));
 })();

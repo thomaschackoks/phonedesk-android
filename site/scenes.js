@@ -145,7 +145,7 @@
   function day() {
     // 09:12 Mirror and control
     const a = monitor(40, 40, 560, 340);
-    const sceneA = `<g class="scene on" data-scene="0">${a.svg}
+    const sceneA = `<g class="scene" data-scene="0">${a.svg}
       ${phoneWin(80, 66, 0.62, '')}
       ${win(224, 66, 340, 255, '', lines(248, 96, [150, 280, 260, 290, 210, 270, 120]))}
       <rect class="typed" x="97" y="273" width="88" height="9" rx="4.5" fill="${C.tint2}"/>
@@ -202,8 +202,9 @@
       ${framed(196, 392, 248, 92, 22)}${rect(206, 402, 228, 72, 14, C.screen)}${rect(212, 428, 4, 20, 2, C.bar)}
       <g class="finger"><circle cx="320" cy="438" r="14" fill="${C.cobalt}" opacity=".16"/><circle cx="320" cy="438" r="6" fill="${C.cobalt}"/></g></g>`;
 
-    return `<svg class="day-scene" viewBox="0 0 640 500" aria-hidden="true">${sceneA}${sceneB}${sceneC}${sceneD}${sceneE}</svg>`;
+    return [sceneA, sceneB, sceneC, sceneD, sceneE];
   }
+  const dayScene = (i) => `<svg class="day-scene" viewBox="0 0 640 500" aria-hidden="true">${day()[i]}</svg>`;
 
-  window.PD_ART = { hero, day, GLYPH, C };
+  window.PD_ART = { hero, dayScene, GLYPH, C };
 })();

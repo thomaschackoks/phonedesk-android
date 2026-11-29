@@ -143,6 +143,23 @@ b { color: var(--ink); font-weight: 600; }
 .link-scene.flash .ui-photo { animation: flash .7s ease-out; }
 @keyframes flash { 40% { transform: scale(.95); opacity: .6; } }
 
+/* hero video */
+.stage .video-panel { padding: 0; position: relative; aspect-ratio: 16 / 9; }
+.video-panel video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vctl { position: absolute; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.vctl svg { width: 18px; height: 18px; }
+.vctl .i-play { display: none; }
+.vctl.paused .i-play { display: inline; }
+.vctl.paused .i-pause { display: none; }
+.chaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 960px; margin: 28px auto 0; }
+.chap { background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; color: var(--grey); }
+.chap .bar { display: block; height: 3px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-bottom: 12px; }
+.chap .bar i { display: block; height: 100%; width: 0; background: var(--cobalt); }
+.chap b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; transition: color .2s; }
+.chap > span:last-child { font-size: 13px; }
+.chap.on b, .chap:hover b { color: var(--ink); }
+@media (max-width: 640px) { .chaps { grid-template-columns: 1fr 1fr; gap: 18px 16px; } .vctl { right: 10px; bottom: 10px; width: 38px; height: 38px; } }
+
 /* sections */
 .sec { padding: clamp(96px, 13vw, 168px) 0; }
 .sec.grey { background: var(--mist); }
@@ -306,7 +323,7 @@ footer a { color: var(--grey); }
     <div class="wrap">
       <img class="app-icon" src="img/icon.png" alt="">
       <h1>Your phone.<br>On your PC.</h1>
-      <p class="lede">Use your Android phone in a window. Hear its sound, use its camera, move files and see its notifications. <b>All over your own Wi-Fi.</b></p>
+      <p class="lede">Pair your Android phone in a tap. See it sharp and smooth in a window on your PC, and control it the moment you move. <b>All over your own Wi-Fi.</b></p>
       <div class="ctas">
         <div class="split" data-split>
           <a class="btn primary split-main" id="heroBtn" data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl" id="heroLabel">Download for Windows</span></a>
@@ -318,15 +335,16 @@ footer a { color: var(--grey); }
       <p class="note" id="heroNote">Free. Windows 10 and 11, with a companion app for Android 10 or newer.</p>
     </div>
     <div class="stage">
-      <div class="panel" id="stage"><div class="tilt" id="heroArt"></div></div>
-      <div class="send" id="send">
-        <span class="label">Try it. Send something from the phone.</span>
-        <button class="chip" data-kind="screen" disabled>Screen</button>
-        <button class="chip" data-kind="sound" disabled>Sound</button>
-        <button class="chip" data-kind="photo" disabled>Photo</button>
-        <button class="chip" data-kind="file" disabled>File</button>
-        <button class="chip" data-kind="alert" disabled>Notification</button>
-        <button class="replay" id="replay">Play again</button>
+      <div class="panel video-panel">
+        <video id="heroVideo" src="media/hero.mp4" poster="media/hero-poster.jpg" muted playsinline loop preload="metadata"
+          aria-label="PhoneDesk demo: the phone pairs with the PC by matching a number, its screen appears sharp in a window, taps and scrolls show on both at once, then a notification and a file arrive."></video>
+        <button class="vctl" id="vctl" type="button" aria-label="Pause video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/><path class="i-play" d="M7 5v14l12-7z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="chaps" id="chaps">
+        <button class="chap" data-start="0" data-end="4.7"><span class="bar"><i></i></span><b>Connect in a tap</b><span>Match a number once</span></button>
+        <button class="chap" data-start="4.7" data-end="10.3"><span class="bar"><i></i></span><b>Sharp mirroring</b><span>Full quality, smooth video</span></button>
+        <button class="chap" data-start="10.3" data-end="15.2"><span class="bar"><i></i></span><b>Instant response</b><span>Taps land on both at once</span></button>
+        <button class="chap" data-start="15.2" data-end="24"><span class="bar"><i></i></span><b>Alerts and files</b><span>Straight to your PC</span></button>
       </div>
     </div>
   </section>

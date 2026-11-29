@@ -14,19 +14,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - uses: android-actions/setup-android@v3
-
-      - uses: gradle/actions/setup-gradle@v4
-
+      # The Ubuntu runner already has Java 17 and the Android SDK; everything is logged to build.log.
       - name: Build
         run: |
+          exec > >(tee build.log) 2>&1
+          set -x
+          export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/platforms" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
           chmod +x gradlew
-          ./gradlew assembleRelease --console=plain 2>&1 | tee build.log
+          ./gradlew assembleRelease --console=plain --no-daemon
           cp app/build/outputs/apk/release/app-release.apk PhoneDesk.apk
 
       - uses: actions/upload-artifact@v4

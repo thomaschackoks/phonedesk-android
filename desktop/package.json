@@ -10,7 +10,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "qrcode": "^1.5.4",
@@ -43,15 +43,10 @@
     ],
     "win": {
       "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
+        "nsis"
       ],
       "icon": "build/icon.ico",
-      "artifactName": "PhoneDesk-Setup-${version}.${ext}"
+      "artifactName": "PhoneDesk-Setup-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -67,6 +62,26 @@
       "include": "build/installer.nsh",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "artifactName": "PhoneDesk-mac-${arch}.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "PhoneDesk shows your phone's camera; it does not use this Mac's camera.",
+        "NSLocalNetworkUsageDescription": "PhoneDesk finds and connects to your phone on your Wi-Fi.",
+        "NSScreenCaptureUsageDescription": "PhoneDesk can show this Mac's screen on your phone."
+      }
+    },
+    "dmg": {
+      "title": "PhoneDesk",
+      "artifactName": "PhoneDesk-mac-${arch}.${ext}"
     }
   },
   "homepage": "https://github.com/thomaschackoks/phonedesk-android"

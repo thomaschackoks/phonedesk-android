@@ -367,3 +367,7 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 .menu-item .badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: var(--ground); color: var(--mut); }
 @media (max-width: 1020px) { .paths { grid-template-columns: 1fr; overflow: auto; max-height: 100%; } }
 .path .cta.ghost { background: var(--ground); }
+
+/* macOS: window buttons sit at the top left; nothing to dodge on the right. */
+.os-darwin .bar { padding: 0 18px 0 86px; }
+.os-darwin .menu { left: 84px; }

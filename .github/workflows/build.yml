@@ -39,39 +39,71 @@ jobs:
         with: { name: apk, path: desktop/phone-app }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Build Windows installer
+      - name: Build Windows installers (64-bit and 32-bit)
         shell: bash
         working-directory: desktop
         run: |
           exec > >(tee ../windows-build.log) 2>&1
-          ls phone-app
           npm install --no-audit --no-fund
-          npx electron-builder --win nsis --publish never
+          npx electron-builder --win nsis --x64 --publish never
+          npx electron-builder --win nsis --ia32 --publish never
+          mv dist/PhoneDesk-Setup-ia32.exe dist/PhoneDesk-Setup-x86.exe
           ls dist
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: "desktop/dist/*.exe" }
+        with: { name: windows, path: "desktop/dist/PhoneDesk-Setup-*.exe" }
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: windows-log, path: windows-build.log }
 
+  mac:
+    needs: android
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: desktop/phone-app }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build Mac disk images (Apple silicon and Intel)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          exec > >(tee ../mac-build.log) 2>&1
+          npm install --no-audit --no-fund
+          npx electron-builder --mac dmg --arm64 --x64 --publish never
+          ls dist
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: "desktop/dist/PhoneDesk-mac-*.dmg" }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: mac-log, path: mac-build.log }
+
   release:
-    needs: [android, windows]
+    needs: [android, windows, mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
+      - run: ls -la out
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: PhoneDesk 1.1 (build ${{ github.run_number }})
+          tag_name: v1.2.${{ github.run_number }}
+          name: PhoneDesk 1.2 (build ${{ github.run_number }})
+          make_latest: true
           files: |
             out/PhoneDesk.apk
-            out/*.exe
+            out/PhoneDesk-Setup-x64.exe
+            out/PhoneDesk-Setup-x86.exe
+            out/PhoneDesk-mac-arm64.dmg
+            out/PhoneDesk-mac-x64.dmg
           body: |
-            **Windows:** download `PhoneDesk-Setup-….exe` and run it.
-            **Android:** download `PhoneDesk.apk` on the phone and open it. The PC app can also show a QR code to install it.
+            Download from the website: https://thomaschackoks.github.io/phonedesk-android/
+            - **Windows 64-bit:** PhoneDesk-Setup-x64.exe · **32-bit:** PhoneDesk-Setup-x86.exe
+            - **Mac:** PhoneDesk-mac-arm64.dmg (Apple silicon) · PhoneDesk-mac-x64.dmg (Intel)
+            - **Android:** PhoneDesk.apk
       - name: Keep the newest APK on the apk branch
         run: |
           git config user.name "PhoneDesk build"; git config user.email "build@users.noreply.github.com"
@@ -80,9 +112,24 @@ jobs:
           cp /tmp/PhoneDesk.apk PhoneDesk.apk; git add -f PhoneDesk.apk
           git commit -q -m "APK from build ${{ github.run_number }}"; git push -f origin HEAD:apk
 
-  # If anything fails, save the logs on the build-log branch so they can be read with plain git.
+  # The download website: everything in site/ goes to the gh-pages branch (GitHub Pages).
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish site to gh-pages
+        run: |
+          git config user.name "PhoneDesk build"; git config user.email "build@users.noreply.github.com"
+          cp -r site /tmp/site
+          git checkout --orphan pages-out; git rm -rf --cached . -q
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/site/. .
+          touch .nojekyll
+          git add -A; git commit -q -m "Website from build ${{ github.run_number }}"; git push -f origin HEAD:gh-pages
+
+  # If a build fails, save its log on the build-log branch so it can be read with plain git.
   logs:
-    needs: [android, windows]
+    needs: [android, windows, mac]
     if: failure()
     runs-on: ubuntu-latest
     steps:
@@ -95,6 +142,7 @@ jobs:
           mkdir -p /tmp/logs; cp -r logs/. /tmp/logs/ 2>/dev/null || echo "no logs" > /tmp/logs/none.txt
           echo "build ${{ github.run_number }}" > /tmp/logs/run.txt
           git checkout --orphan log-out; git rm -rf --cached . -q
-          rm -rf ./* ; cp /tmp/logs/* .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/logs/* .
           git add -f *.log *.txt 2>/dev/null || true
           git commit -q -m "Logs from build ${{ github.run_number }}"; git push -f origin HEAD:build-log

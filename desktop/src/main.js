@@ -31,6 +31,7 @@ function createWindow() {
     backgroundColor: dark ? '#141618' : '#ECEEEA',
     title: 'PhoneDesk',
     titleBarStyle: 'hidden',
+    trafficLightPosition: { x: 18, y: 20 },
     titleBarOverlay: process.platform === 'win32' ? { color: dark ? '#141618' : '#ECEEEA', symbolColor: dark ? '#E9EBE7' : '#1C2023', height: 56 } : undefined,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });

@@ -44,7 +44,7 @@ class Tools {
 
   // Download the latest scrcpy release for Windows from GitHub and unzip it.
   async install(onProgress) {
-    if (!IS_WIN) throw new Error('Automatic setup is for Windows. On macOS/Linux install scrcpy with your package manager (brew install scrcpy / apt install scrcpy).');
+    if (!IS_WIN) throw new Error(process.platform === 'darwin' ? 'On a Mac, install scrcpy with Homebrew: open Terminal and run “brew install scrcpy”, then click check again.' : 'Install scrcpy with your package manager (for example “sudo apt install scrcpy”), then click check again.');
     onProgress({ stage: 'Checking latest scrcpy release…', pct: 0 });
     const rel = await (await fetch('https://api.github.com/repos/Genymobile/scrcpy/releases/latest', {
       headers: { 'User-Agent': 'PhoneDesk', Accept: 'application/vnd.github+json' }

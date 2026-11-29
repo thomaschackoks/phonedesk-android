@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneDesk: your Android phone, on your PC</title>
+<meta name="description" content="Mirror and control your Android phone from your Windows PC or Mac. Hear its sound, use its camera, swap files. Over Wi-Fi, free.">
+<meta property="og:title" content="PhoneDesk: your Android phone, on your PC">
+<meta property="og:description" content="Mirror and control your phone, hear its sound, use its camera and swap files, over Wi-Fi.">
+<meta property="og:image" content="img/og.png">
+<meta name="theme-color" content="#ECEEEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141618" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/favicon.png">
+<style>
+:root {
+  --ground: #ECEEEA; --tile: #F7F8F5; --raise: #FFFFFF; --ink: #1C2023; --mut: #5F676C; --line: #D7DBD5;
+  --signal: #2E4BE8; --signal-ink: #FFFFFF; --ok: #17905E;
+  --dev: #D2D8DE; --dev2: #B7C0C8; --scr: #FFFFFF; --ui: #E3E8EC; --key: #F4F6F8; --acc: #2E4BE8; --shade: rgba(28,32,35,.07);
+  --mirror-d: #2E4BE8; --desktop-d: #7451DB; --apps-d: #18935F; --trackpad-d: #C08400; --cast-d: #D2405E; --camera-d: #1886B8; --audio-d: #5C8F1F; --files-d: #138483; --hid-d: #4B5763;
+  --max: 1160px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #141618; --tile: #1C1F22; --raise: #23272B; --ink: #E9EBE7; --mut: #9AA1A6; --line: #2C3135;
+    --signal: #7187FF; --signal-ink: #0E1014; --ok: #45C98C;
+    --dev: #0D0F11; --dev2: #3A4147; --scr: #DDE3E8; --ui: #AEB8C1; --key: #2A3036; --acc: #5B74FF; --shade: rgba(0,0,0,.3);
+    --mirror-d: #6F86FF; --desktop-d: #A388FF; --apps-d: #3FC48A; --trackpad-d: #E0AA2A; --cast-d: #F06A86; --camera-d: #48B3E3; --audio-d: #8CC24C; --files-d: #3BBDB9; --hid-d: #97A3B0;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ground); color: var(--ink);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; margin: 0; letter-spacing: -.02em; }
+p { margin: 0; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+svg { display: block; }
+.wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
+.mut { color: var(--mut); }
+:focus-visible { outline: 2.5px solid var(--signal); outline-offset: 3px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+/* Top bar */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--ground) 86%, transparent); backdrop-filter: blur(10px); }
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; text-decoration: none; }
+.brand img { width: 30px; height: 30px; }
+.top nav { display: flex; gap: 24px; margin-left: auto; font-size: 15px; }
+.top nav a { text-decoration: none; color: var(--mut); }
+.top nav a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border-radius: 24px; border: 0; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform .15s, filter .15s, background-color .15s; white-space: nowrap; }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 20px; height: 20px; }
+.btn.primary { background: var(--signal); color: var(--signal-ink); }
+.btn.primary:hover { filter: brightness(1.07); }
+.btn.quiet { background: var(--tile); color: var(--ink); }
+.btn.quiet:hover { background: var(--raise); }
+.btn.sm { height: 40px; padding: 0 16px; font-size: 14.5px; }
+@media (max-width: 760px) { .top nav { display: none; } .top .btn.sm { margin-left: auto; } }
+
+/* Hero */
+.hero { padding: 56px 0 40px; }
+.hero .wrap { display: grid; grid-template-columns: 1fr; gap: 40px; }
+.hero h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; font-weight: 700; max-width: 12ch; }
+.hero .lede { font-size: clamp(17px, 1.7vw, 20px); color: var(--mut); max-width: 56ch; margin-top: 20px; }
+.hero .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+.hero .note { font-size: 13.5px; color: var(--mut); margin-top: 12px; }
+.hero .note a { color: var(--mut); }
+.shot { position: relative; border-radius: 22px; overflow: hidden; background: var(--tile); box-shadow: 0 30px 80px -20px var(--shade), 0 0 0 1px var(--line); }
+.shot .chrome { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--raise); }
+.shot .chrome i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+.shot picture img { width: 100%; height: auto; }
+.hero-text { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: end; }
+.hero-text .side { justify-self: end; max-width: 330px; }
+@media (max-width: 900px) { .hero-text { grid-template-columns: 1fr; } .hero-text .side { justify-self: start; } }
+.facts { display: grid; gap: 14px; }
+.fact { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
+.fact b { display: block; }
+.fact .dot { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--tile); display: grid; place-items: center; color: var(--signal); }
+.fact .dot svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Sections */
+section { padding: 72px 0; }
+.head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 30px; flex-wrap: wrap; }
+.head h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; font-weight: 700; max-width: 18ch; }
+.head p { color: var(--mut); max-width: 46ch; }
+
+/* Downloads */
+.platforms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.plat { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 28px; background: var(--tile); position: relative; }
+.plat.mine { box-shadow: inset 0 0 0 2px var(--signal); }
+.plat .mine-tag { position: absolute; top: 18px; right: 18px; font-size: 12px; font-weight: 650; color: var(--signal); }
+.plat .logo { width: 44px; height: 44px; border-radius: 14px; background: var(--ground); display: grid; place-items: center; }
+.plat .logo svg { width: 24px; height: 24px; }
+.plat h3 { font-size: 21px; }
+.plat p { font-size: 14.5px; color: var(--mut); }
+.plat .links { margin-top: auto; display: grid; gap: 8px; }
+.plat .btn { width: 100%; justify-content: center; }
+.plat .small { font-size: 13px; color: var(--mut); }
+@media (max-width: 1000px) { .platforms { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .platforms { grid-template-columns: 1fr; } }
+
+/* Features */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.feat { border-radius: 28px; background: var(--tile); padding: 22px 22px 0; display: flex; flex-direction: column; overflow: hidden; }
+.feat h3 { font-size: 19px; }
+.feat p { font-size: 14.5px; color: var(--mut); margin-top: 4px; }
+.feat .art { margin-top: 18px; aspect-ratio: 4 / 3; display: grid; place-items: end center; padding: 0 6% 4%; }
+.feat .art svg { width: 100%; height: 100%; }
+.feat.wide { grid-column: span 2; }
+.feat.wide .art { aspect-ratio: 16 / 7; }
+.plat .btn.quiet { background: var(--ground); }
+.plat .btn.quiet:hover { background: var(--raise); }
+.feat .badge { display: inline-block; margin-left: 8px; font: 650 11.5px/1 system-ui, sans-serif; padding: 4px 8px; border-radius: 10px; background: var(--ground); color: var(--mut); vertical-align: 3px; letter-spacing: 0; }
+@media (max-width: 900px) { .features { grid-template-columns: 1fr 1fr; } .feat.wide { grid-column: span 2; } }
+@media (max-width: 560px) { .features { grid-template-columns: 1fr; } .feat.wide { grid-column: span 1; } }
+
+/* Steps */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: s; }
+.step { padding: 24px; border-radius: 28px; background: var(--tile); counter-increment: s; }
+.step::before { content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--ground); font-weight: 700; font-size: 15px; margin-bottom: 18px; }
+.step h3 { font-size: 19px; }
+.step p { color: var(--mut); font-size: 14.5px; margin-top: 6px; }
+.code { display: inline-block; margin-top: 16px; font: 700 34px/1 -apple-system, "Segoe UI Variable Display", system-ui, sans-serif; letter-spacing: .25em; color: var(--signal); }
+@media (max-width: 800px) { .steps { grid-template-columns: 1fr; } }
+
+/* Compare */
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--tile); border-radius: 28px; overflow: hidden; font-size: 15px; }
+th, td { text-align: left; padding: 15px 22px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 650; background: var(--raise); }
+td.y { color: var(--ok); font-weight: 700; } td.n { color: var(--mut); }
+.table-wrap { overflow-x: auto; border-radius: 28px; }
+
+/* FAQ */
+.faq { display: grid; gap: 10px; }
+details { background: var(--tile); border-radius: 22px; padding: 0 22px; }
+summary { cursor: pointer; list-style: none; padding: 20px 0; font-weight: 600; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--mut); font-weight: 400; font-size: 22px; line-height: 1; }
+details[open] summary::after { content: "–"; }
+details p, details ol { color: var(--mut); padding-bottom: 20px; margin: 0; font-size: 15px; }
+details ol { padding-left: 20px; }
+
+footer { padding: 40px 0 60px; color: var(--mut); font-size: 14px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 26px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icon.png" alt="">PhoneDesk</a>
+    <nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">Help</a><a href="https://github.com/thomaschackoks/phonedesk-android">GitHub</a></nav>
+    <a class="btn primary sm" href="#download">Download</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-text">
+        <div>
+          <h1>Your phone, on your PC.</h1>
+          <p class="lede">See and use your Android phone in a window. Hear its sound, use its camera, drag files across, and get its notifications. Over Wi-Fi, with no cables or developer settings.</p>
+          <div class="cta">
+            <a class="btn primary" id="heroBtn" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="heroLabel">Download PhoneDesk</span></a>
+            <a class="btn quiet" href="#download">All downloads</a>
+          </div>
+          <p class="note" id="heroNote">Free for Windows and Mac, with a companion app for Android.</p>
+        </div>
+        <div class="side facts">
+          <div class="fact"><span class="dot"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg></span><span><b>Pair once, then it just connects</b><span class="mut">Match a 4-digit number on both screens.</span></span></div>
+          <div class="fact"><span class="dot"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span><b>Stays on your network</b><span class="mut">Nothing goes through the internet.</span></span></div>
+        </div>
+      </div>
+      <div class="shot">
+        <div class="chrome"><i></i><i></i><i></i></div>
+        <picture>
+          <source srcset="img/app-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="img/app-light.webp" width="1600" height="1025" alt="The PhoneDesk window: a large Mirror and control tile, smaller tiles for desktop mode, app windows, trackpad, cast, camera, sound, keyboard and files, and the phone's buttons in a dock at the bottom.">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="head"><h2>Download</h2><p>Install PhoneDesk on your computer, then the app on your phone. The computer app can also show a QR code that installs the phone app.</p></div>
+      <div class="platforms">
+        <article class="plat" data-os="windows">
+          <span class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg></span>
+          <h3>Windows</h3>
+          <p>Windows 10 and 11.</p>
+          <div class="links">
+            <a class="btn primary" data-file="PhoneDesk-Setup-x64.exe" href="#">Download 64-bit</a>
+            <a class="btn quiet" data-file="PhoneDesk-Setup-x86.exe" href="#">Download 32-bit</a>
+          </div>
+        </article>
+        <article class="plat" data-os="mac">
+          <span class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.8-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.4-.9-2.4-4.1zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg></span>
+          <h3>Mac</h3>
+          <p>macOS 11 or newer. Moving the Mac's pointer from the phone isn't supported yet.</p>
+          <div class="links">
+            <a class="btn primary" data-file="PhoneDesk-mac-arm64.dmg" href="#">Apple silicon (M1–M4)</a>
+            <a class="btn quiet" data-file="PhoneDesk-mac-x64.dmg" href="#">Intel Mac</a>
+          </div>
+        </article>
+        <article class="plat" data-os="android">
+          <span class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.5 19.3 6.6a.5.5 0 0 0-.9-.5l-1.7 3a10.6 10.6 0 0 0-9.4 0l-1.7-3a.5.5 0 0 0-.9.5l1.7 2.9A9.9 9.9 0 0 0 1.5 17.5h21a9.9 9.9 0 0 0-4.9-8zM7.5 14.6a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm9 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg></span>
+          <h3>Android app</h3>
+          <p>Android 10 or newer. Download it on the phone and open the file to install.</p>
+          <div class="links">
+            <a class="btn primary" data-file="PhoneDesk.apk" href="#">Download APK</a>
+            <span class="small">Or scan the QR code on your computer's Connect screen.</span>
+          </div>
+        </article>
+        <article class="plat" data-os="ios">
+          <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
+          <h3>iPhone</h3>
+          <p>No app needed. Use your iPhone as a trackpad and keyboard for the computer, or see the computer's screen, in Safari.</p>
+          <div class="links">
+            <span class="small">In PhoneDesk on the computer, open <b>Phone as trackpad</b> and scan the code with the iPhone camera. Mirroring an iPhone isn't possible; Apple doesn't allow it.</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="head"><h2>Everything your phone does, on the big screen</h2><p>Each feature is one click in PhoneDesk on the computer, or one tap in the phone app.</p></div>
+      <div class="features">
+        <article class="feat wide" style="--deep: var(--mirror-d)"><h3>Mirror &amp; control</h3><p>Use apps with your mouse and keyboard. Type with the real keyboard, paste from the computer, and drag files in.</p><div class="art" data-scene="mirror"></div></article>
+        <article class="feat" style="--deep: var(--audio-d)"><h3>Phone sound</h3><p>Hear videos, music and calls through the computer's speakers.</p><div class="art" data-scene="audio"></div></article>
+        <article class="feat" style="--deep: var(--camera-d)"><h3>Phone camera</h3><p>A live view of the phone's camera, front or back.</p><div class="art" data-scene="camera"></div></article>
+        <article class="feat" style="--deep: var(--trackpad-d)"><h3>Phone as trackpad</h3><p>Move the pointer, scroll, type and use media keys from the phone.</p><div class="art" data-scene="trackpad"></div></article>
+        <article class="feat" style="--deep: var(--cast-d)"><h3>Computer on the phone</h3><p>See the computer's screen on the phone and tap to click.</p><div class="art" data-scene="cast"></div></article>
+        <article class="feat" style="--deep: var(--files-d)"><h3>Files both ways</h3><p>Drop files onto the phone window, or share from the phone to the computer.</p><div class="art" data-scene="files"></div></article>
+        <article class="feat" style="--deep: var(--desktop-d)"><h3>Desktop mode <span class="badge">USB debugging</span></h3><p>A separate desktop with resizable app windows, like DeX.</p><div class="art" data-scene="desktop"></div></article>
+        <article class="feat" style="--deep: var(--apps-d)"><h3>App windows <span class="badge">USB debugging</span></h3><p>Open any phone app in its own window on the computer.</p><div class="art" data-scene="apps"></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="head"><h2>Set up in a minute</h2><p>Phone and computer need to be on the same Wi-Fi.</p></div>
+      <div class="steps">
+        <div class="step"><h3>Install on your computer</h3><p>Download PhoneDesk above and open it. It shows a QR code for the phone app.</p></div>
+        <div class="step"><h3>Install the phone app</h3><p>Scan the code with the phone's camera, or download the APK on the phone, and open it.</p></div>
+        <div class="step"><h3>Tap your computer</h3><p>Both screens show the same number. Click <b>Connect</b>, and you're done. Next time it connects by itself.</p><span class="code" aria-hidden="true">4821</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="head"><h2>Two ways to connect</h2><p>The phone app is the easy way. USB debugging adds desktop mode and app windows for people who want them.</p></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Phone app over Wi-Fi</th><th>USB debugging</th></tr></thead>
+          <tbody>
+            <tr><td>Setup</td><td>Install the app, tap your computer</td><td>Turn on Developer options and USB debugging</td></tr>
+            <tr><td>Mirror &amp; control, sound, camera, files, keyboard</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Notifications on the computer</td><td class="y">Yes</td><td class="n">No</td></tr>
+            <tr><td>Trackpad and computer screen inside the phone app</td><td class="y">Yes</td><td class="n">Through the QR code</td></tr>
+            <tr><td>Desktop mode and app windows</td><td class="n">No</td><td class="y">Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="head"><h2>Help</h2></div>
+      <div class="faq">
+        <details><summary>Windows says “Windows protected your PC”</summary><p>That appears for apps that aren't code-signed yet. Click <b>More info</b>, then <b>Run anyway</b>. The installer also lets PhoneDesk through Windows Firewall on private networks, so your phone can find the computer.</p></details>
+        <details><summary>Mac says PhoneDesk “can't be opened”</summary><ol><li>Open the downloaded file and drag PhoneDesk to Applications.</li><li>Open it once. When macOS refuses, go to <b>System Settings › Privacy &amp; Security</b>.</li><li>Click <b>Open Anyway</b> next to PhoneDesk, and confirm.</li></ol></details>
+        <details><summary>Android warns about installing an unknown app</summary><p>Allow your browser or Files app to install apps when Android asks. If Play Protect warns, tap <b>More details › Install anyway</b>. The app isn't on the Play Store yet.</p></details>
+        <details><summary>“Control from PC” is greyed out on the phone</summary><p>Android blocks this for apps installed outside the Play Store until you allow it. Go to <b>Settings › Apps › PhoneDesk › ⋮ (top right) › Allow restricted settings</b>, then turn on Control from PC in the PhoneDesk app.</p></details>
+        <details><summary>The phone doesn't find my computer</summary><p>Check that both are on the same Wi-Fi network; guest networks often keep devices apart. In the phone app you can also tap <b>Enter address</b> and type the address shown on the computer's Connect screen.</p></details>
+        <details><summary>Is it private?</summary><p>Yes. The phone and computer talk directly over your own network. A phone can connect only after you approve its 4-digit number on the computer, and you can remove a phone any time from the phone list.</p></details>
+        <details><summary>Why is there no iPhone app?</summary><p>Apple doesn't let apps control an iPhone or share its screen with another computer like this. iPhones can still use the trackpad, keyboard and computer-screen features in Safari.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>PhoneDesk, made by <a href="https://thomaschackoks.com">Thomas</a>. Built on scrcpy and Electron.</span>
+    <span><a href="https://github.com/thomaschackoks/phonedesk-android">Source on GitHub</a> · <a href="https://github.com/thomaschackoks/phonedesk-android/releases">All releases</a></span>
+  </div>
+</footer>
+
+<script src="illustrations.js"></script>
+<script>
+(() => {
+  const REPO = 'https://github.com/thomaschackoks/phonedesk-android/releases/latest/download/';
+  document.querySelectorAll('[data-file]').forEach(a => { a.href = REPO + a.dataset.file; a.setAttribute('download', ''); });
+  document.querySelectorAll('[data-scene]').forEach(el => { el.innerHTML = (window.SCENES || {})[el.dataset.scene] || ''; });
+
+  // Point the main button at the right download for this device.
+  const ua = navigator.userAgent;
+  const btn = document.getElementById('heroBtn'), label = document.getElementById('heroLabel'), note = document.getElementById('heroNote');
+  const mark = (os) => {
+    const card = document.querySelector(`.plat[data-os="${os}"]`);
+    if (!card) return;
+    card.classList.add('mine');
+    card.insertAdjacentHTML('beforeend', '<span class="mine-tag">Your device</span>');
+  };
+  function set(text, file, os, extra) {
+    label.textContent = text;
+    btn.href = file ? REPO + file : '#download';
+    if (file) btn.setAttribute('download', ''); else btn.removeAttribute('download');
+    if (extra) note.innerHTML = extra;
+    mark(os);
+  }
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) set('Use your iPhone as a trackpad', null, 'ios', 'iPhones work in Safari, with no app needed. See the iPhone card below.');
+  else if (/Android/.test(ua)) set('Download the Android app', 'PhoneDesk.apk', 'android', 'Then install PhoneDesk on your computer too: <a href="#download">Windows or Mac</a>.');
+  else if (/Windows/.test(ua)) {
+    // Browsers report 64-bit Windows almost everywhere; switch to 32-bit only when the browser says so.
+    const x86 = /Windows NT [\d.]+;(?!.*(Win64|WOW64|x64))/.test(ua) && /i686|Win32/.test(ua);
+    set('Download for Windows', x86 ? 'PhoneDesk-Setup-x86.exe' : 'PhoneDesk-Setup-x64.exe', 'windows', `Windows 10 and 11, ${x86 ? '32' : '64'}-bit. <a href="#download">Other versions</a>`);
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['bitness']).then(v => {
+        if (v.bitness === '32') { btn.href = REPO + 'PhoneDesk-Setup-x86.exe'; note.innerHTML = 'Windows 10 and 11, 32-bit. <a href="#download">Other versions</a>'; }
+      }).catch(() => {});
+    }
+  } else if (/Macintosh|Mac OS X/.test(ua)) {
+    // Browsers don't say which Mac chip; the graphics name usually does.
+    let arm = true;
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      if (/Intel|AMD|Radeon/i.test(r)) arm = false;
+    } catch (e) {}
+    set('Download for Mac', arm ? 'PhoneDesk-mac-arm64.dmg' : 'PhoneDesk-mac-x64.dmg', 'mac', `For ${arm ? 'Apple silicon' : 'Intel'} Macs. <a href="#download">Other versions</a>`);
+  }
+})();
+</script>
+</body>
+</html>

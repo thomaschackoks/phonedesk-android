@@ -4,6 +4,9 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const pd = window.pd;
 
+  // macOS: room for the window buttons at the top left.
+  document.body.classList.add('os-' + (pd.platform || 'win32'));
+
   // ---------- State ----------
   const S = {
     tools: null, devices: [], serial: null, sessions: new Map(),

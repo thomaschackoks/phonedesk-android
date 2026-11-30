@@ -265,6 +265,10 @@ img.icon3d { display: block; width: 120px; height: auto; margin: 0 auto 20px; }
 .code { margin-top: 18px; font-size: 32px; font-weight: 650; letter-spacing: .12em; color: var(--cobalt); }
 
 /* download */
+.release { margin-top: 32px; font-size: 15px; color: var(--grey); }
+.release b { color: var(--ink); font-weight: 600; }
+.release a { color: var(--cobalt); text-decoration: none; }
+.release a:hover { text-decoration: underline; }
 .platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: clamp(56px, 7vw, 80px); }
 .plat { position: relative; background: #fff; border-radius: 28px; padding: 56px 36px 44px; display: flex; flex-direction: column; align-items: center; }
 .plat.mine { box-shadow: 0 0 0 2px var(--cobalt); }
@@ -503,6 +507,7 @@ footer a { color: var(--grey); }
           <p class="small-note">Or scan the QR code on the PC app's Connect screen.</p>
         </article>
       </div>
+      <p class="release" id="release" hidden>Latest version <b id="relVer"></b> <span id="relDate"></span> · <a id="relLink" href="https://github.com/thomaschackoks/phonedesk-android/releases">What’s new</a></p>
     </div>
   </section>
 

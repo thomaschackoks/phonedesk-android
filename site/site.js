@@ -116,4 +116,18 @@
     es.forEach(e => e.target.classList.toggle('play', e.isIntersecting));
   }, { rootMargin: '-10% 0px -10% 0px' });
   moments.forEach(m => io.observe(m));
+
+  // ---------- latest version, read from the newest GitHub release (stays hidden if it can't be read) ----------
+  fetch('https://api.github.com/repos/thomaschackoks/phonedesk-android/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rel => {
+      const ver = String(rel.tag_name || '').replace(/^v/, '');
+      if (!/^\d+(\.\d+)*$/.test(ver)) return;
+      document.getElementById('relVer').textContent = ver;
+      const d = rel.published_at ? new Date(rel.published_at) : null;
+      if (d && !isNaN(d)) document.getElementById('relDate').textContent = '· ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      if (/^https:\/\/github\.com\//.test(rel.html_url || '')) document.getElementById('relLink').href = rel.html_url;
+      document.getElementById('release').hidden = false;
+    })
+    .catch(() => {});
 })();

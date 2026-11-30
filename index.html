@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneDesk: your Android phone, on your PC</title>
+<meta name="description" content="Mirror and control your Android phone from your Windows PC. Hear its sound, use its camera, move files and get its notifications. Over your own Wi-Fi, free.">
+<meta property="og:title" content="PhoneDesk: your Android phone, on your PC">
+<meta property="og:description" content="Mirror and control your phone, hear its sound, use its camera and move files, over your own Wi-Fi.">
+<meta property="og:image" content="img/og.png">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="img/favicon.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: 'Inter'; src: url(fonts/inter.woff2) format('woff2-variations');
+  font-weight: 100 900; font-display: swap;
+}
+:root {
+  --ink: #1D1D1F; --grey: #6E6E73; --mist: #F5F5F7; --line: #D2D2D7; --soft: #E8E8ED;
+  --cobalt: #2E4BE8; --cobalt-d: #2139C4; --tint: #E6EBFF; --ok: #0F9D6E;
+  --max: 1080px; --pad: clamp(22px, 4vw, 40px);
+  /* colours for the small illustrations in "Even more" */
+  --dev: #DCE2EA; --dev2: #C9D2DE; --scr: #FFFFFF; --ui: #E3E8EF; --key: #F4F6F9; --acc: #2E4BE8; --deep: #2E4BE8; --shade: rgba(29,29,31,.06);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 60px; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.47 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.011em; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; font-weight: 650; }
+h1 { font-size: clamp(48px, 8.6vw, 112px); line-height: 1; letter-spacing: -0.045em; }
+h2 { font-size: clamp(40px, 6vw, 76px); line-height: 1.04; letter-spacing: -0.04em; }
+h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.025em; }
+p { margin: 0; }
+a { color: var(--cobalt); text-decoration: none; }
+a:hover { text-decoration: underline; }
+b { color: var(--ink); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; border-radius: 8px; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
+.center { text-align: center; }
+.lede { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.38; letter-spacing: -0.02em; font-weight: 500; color: var(--grey); max-width: 30em; margin: 24px auto 0; }
+
+/* local nav */
+.top { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid transparent; transition: border-color .2s; }
+.top.scrolled { border-color: var(--soft); }
+.top .wrap { max-width: 1200px; display: flex; align-items: center; gap: 28px; height: 56px; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 650; letter-spacing: -0.03em; color: var(--ink); }
+.brand:hover { text-decoration: none; }
+.brand img { width: 26px; height: 26px; }
+.top nav { margin-left: auto; display: flex; gap: 24px; font-size: 13px; }
+.top nav a { color: var(--grey); }
+.top nav a:hover { color: var(--ink); text-decoration: none; }
+
+/* buttons: rounded squares, not pills */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 50px; padding: 0 26px; border-radius: 12px; font: inherit; font-size: 17px; font-weight: 550; letter-spacing: -0.015em; cursor: pointer; border: 1.5px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+.btn:hover { text-decoration: none; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.primary { background: var(--cobalt); color: #fff; }
+.btn.primary:hover { background: var(--cobalt-d); }
+.btn.outline { color: var(--cobalt); border-color: var(--cobalt); background: transparent; }
+.btn.outline:hover { background: var(--tint); }
+.btn.small { height: 32px; padding: 0 14px; font-size: 13px; border-radius: 8px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 40px; }
+.note { margin-top: 18px; font-size: 14px; color: var(--grey); }
+
+/* split download button with a version menu */
+.split { position: relative; display: inline-flex; }
+.split .split-main { border-radius: 12px 0 0 12px; }
+.split .split-toggle { width: 48px; padding: 0; border-radius: 0 12px 12px 0; border-left: 1px solid rgba(255,255,255,.3); }
+.split .split-toggle svg { width: 18px; height: 18px; transition: transform .15s; }
+.split .split-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.split .split-toggle[aria-expanded="true"] { background: var(--cobalt-d); }
+.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; min-width: 300px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 36px rgba(29,29,31,.10); text-align: left; animation: menuIn .14s ease-out; }
+.menu[hidden] { display: none; }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px); } }
+.menu .group { font-size: 12px; font-weight: 600; color: var(--grey); padding: 8px 12px 4px; }
+.menu hr { border: 0; border-top: 1px solid var(--soft); margin: 6px 4px; }
+.menu a { display: grid; grid-template-columns: 1fr 20px; column-gap: 14px; padding: 10px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; outline: none; }
+.menu a .t { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.menu a .s { font-size: 13px; color: var(--grey); grid-column: 1; }
+.menu a .tick { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 18px; height: 18px; color: var(--cobalt); visibility: hidden; }
+.menu a[aria-checked="true"] .tick { visibility: visible; }
+.menu a:hover, .menu a:focus { background: var(--mist); }
+.menu a:focus-visible { box-shadow: inset 0 0 0 2px var(--cobalt); }
+@media (max-width: 640px) {
+  .split { display: flex; width: 100%; }
+  .split .split-main { flex: 1; }
+  .menu { left: 0; right: 0; min-width: 0; }
+}
+
+/* hero */
+.hero { padding: clamp(56px, 8vw, 104px) 0 clamp(80px, 10vw, 120px); text-align: center; }
+.hero .app-icon { width: 72px; height: 72px; margin: 0 auto 28px; display: block; }
+.stage { max-width: 1200px; margin: clamp(56px, 8vw, 88px) auto 0; padding: 0 var(--pad); }
+.stage .panel { background: var(--mist); border-radius: 32px; padding: clamp(14px, 3vw, 40px) clamp(8px, 3vw, 44px) 0; overflow: hidden; perspective: 1400px; }
+.stage .tilt { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.link-scene { display: block; width: 100%; height: auto; overflow: visible; }
+.send { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 28px; }
+.send .label { width: 100%; font-size: 14px; color: var(--grey); margin-bottom: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 13px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; transition: border-color .15s, background .15s; }
+.chip svg { width: 18px; height: 18px; color: var(--cobalt); }
+.chip:hover { border-color: var(--cobalt); }
+.chip.fired { background: var(--tint); border-color: #C8D3FF; }
+.chip:disabled { opacity: .4; cursor: default; }
+.replay { background: none; border: 0; font: inherit; font-size: 14px; color: var(--cobalt); cursor: pointer; padding: 8px 4px; margin-left: 6px; }
+.replay:hover { text-decoration: underline; }
+
+/* hero scene states */
+.link-scene text { font-family: 'Inter', system-ui, sans-serif; letter-spacing: -0.01em; }
+.t-small { font-size: 12.5px; fill: var(--grey); }
+.t-strong { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.t-code { font-size: 34px; font-weight: 650; letter-spacing: .1em; fill: var(--cobalt); }
+.t-btn { font-size: 13px; font-weight: 600; fill: #fff; }
+.t-tag { font-size: 10px; font-weight: 700; fill: #fff; letter-spacing: .04em; }
+.link-scene .rings circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.link-scene.s-search .rings circle { animation: ring 1.65s ease-out infinite; }
+@keyframes ring { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(2.6); } }
+.link-draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1s cubic-bezier(.6,0,.2,1); }
+.link-scene:is(.s-link, .s-pair, .s-ok, .s-mirror, .s-live) .link-draw { stroke-dashoffset: 0; }
+.phone-code, .pc-code { opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .35s; }
+.link-scene:is(.s-pair, .s-ok) :is(.phone-code, .pc-code) { opacity: 1; transform: none; }
+.ok-mark { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.6); transition: opacity .25s, transform .3s cubic-bezier(.3,1.6,.5,1); }
+.s-ok .ok-mark { opacity: 1; transform: none; }
+.pc-code .t-code { transition: opacity .2s; }
+.s-ok .pc-code .t-code { opacity: 0; }
+.s-ok .connect-btn rect { fill: var(--cobalt-d); }
+.mirror-win { opacity: 0; transform-box: fill-box; transform-origin: left center; transform: scale(.82); transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.2,1); }
+.link-scene:is(.s-mirror, .s-live) .mirror-win { opacity: 1; transform: none; }
+.toast { opacity: 0; transform: translateX(16px); transition: opacity .35s, transform .45s cubic-bezier(.2,.8,.2,1); }
+.toast.on { opacity: 1; transform: none; }
+.slot { opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .45s cubic-bezier(.2,.8,.2,1); }
+.link-scene[data-slot="photo"] .slot-photo, .link-scene[data-slot="file"] .slot-file, .link-scene[data-slot="sound"] .slot-sound { opacity: 1; transform: none; }
+.file-prog { transform-box: fill-box; transform-origin: left; transform: scaleX(0); }
+.link-scene[data-slot="file"] .file-prog { animation: grow 1.1s .2s ease-out forwards; }
+@keyframes grow { to { transform: scaleX(1); } }
+.bars rect { transform-box: fill-box; transform-origin: center bottom; animation: bar 1s ease-in-out infinite alternate; }
+@keyframes bar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+.link-scene .bars rect { animation-play-state: paused; }
+.link-scene[data-slot="sound"] .bars rect { animation-play-state: running; }
+.tile0, .ui-photo { transform-box: fill-box; transform-origin: center; }
+.link-scene.tap .tile0 { animation: tap .6s ease-out; }
+@keyframes tap { 40% { transform: scale(.82); } }
+.link-scene.flash .ui-photo { animation: flash .7s ease-out; }
+@keyframes flash { 40% { transform: scale(.95); opacity: .6; } }
+
+/* hero: equal-width calls to action and the selling points */
+.hero .ctas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 660px; margin: 40px auto 0; }
+.hero .ctas .btn { white-space: nowrap; }
+.hero .ctas .split-main { padding: 0 18px; }
+.hero .ctas .split { display: flex; width: 100%; }
+.hero .ctas .split-main { flex: 1; }
+.hero .ctas > .btn { width: 100%; }
+.usp { list-style: none; padding: 0; margin: 44px auto 0; display: flex; justify-content: center; gap: 16px 44px; flex-wrap: wrap; text-align: left; }
+.usp li { display: flex; gap: 12px; align-items: flex-start; }
+.usp svg { width: 26px; height: 26px; color: var(--cobalt); flex: none; margin-top: 1px; }
+.usp span { font-size: 14px; color: var(--grey); line-height: 1.4; }
+.usp b { display: block; font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.015em; }
+@media (max-width: 640px) {
+  .hero .ctas { grid-template-columns: 1fr; max-width: none; }
+  .hero .ctas .btn { height: 54px; }
+  .hero .app-icon { width: 56px; height: 56px; margin-bottom: 22px; }
+  .usp { flex-direction: column; align-items: stretch; gap: 0; margin-top: 36px; border-top: 1px solid var(--soft); }
+  .usp li { padding: 16px 4px; border-bottom: 1px solid var(--soft); }
+}
+
+/* hero video */
+.stage .video-panel { padding: 0; position: relative; aspect-ratio: 16 / 9; }
+.video-panel video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vctl { position: absolute; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.vctl svg { width: 18px; height: 18px; }
+.vctl .i-play { display: none; }
+.vctl.paused .i-play { display: inline; }
+.vctl.paused .i-pause { display: none; }
+.chaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 960px; margin: 28px auto 0; }
+.chap { background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; color: var(--grey); }
+.chap .bar { display: block; height: 3px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-bottom: 12px; }
+.chap .bar i { display: block; height: 100%; width: 0; background: var(--cobalt); }
+.chap b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; transition: color .2s; }
+.chap > span:last-child { font-size: 13px; }
+.chap.on b, .chap:hover b { color: var(--ink); }
+@media (max-width: 640px) { .chaps { grid-template-columns: 1fr 1fr; gap: 18px 16px; } .vctl { right: 10px; bottom: 10px; width: 38px; height: 38px; } }
+
+/* sections */
+.sec { padding: clamp(96px, 13vw, 168px) 0; }
+.sec.grey { background: var(--mist); }
+.moment .time { display: block; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; color: var(--cobalt); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+.moment .lede { max-width: 28em; }
+.frame { max-width: 1000px; margin: clamp(48px, 7vw, 80px) auto 0; background: var(--mist); border-radius: 32px; padding: clamp(16px, 4vw, 56px); }
+.grey .frame { background: #fff; }
+.day-scene { display: block; width: 100%; max-height: 560px; margin: 0 auto; }
+.moment:not(.play) .day-scene * { animation-play-state: paused !important; }
+
+/* scene motion */
+.cur-a { animation: curA 5s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes curA { 0%, 8% { transform: translate(430px, 230px); } 34%, 100% { transform: translate(106px, 212px); } }
+.click-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: clickA 5s ease-out infinite; }
+@keyframes clickA { 0%, 36% { opacity: 0; transform: scale(.4); } 38% { opacity: 1; } 52%, 100% { opacity: 0; transform: scale(1.6); } }
+.typed { transform-box: fill-box; transform-origin: left; animation: typeA 5s steps(9) infinite; }
+@keyframes typeA { 0%, 52% { transform: scaleX(0); } 84%, 100% { transform: scaleX(1); } }
+.toast-b { opacity: 0; animation: toastB 6s cubic-bezier(.2,.8,.2,1) infinite; }
+@keyframes toastB { 0% { opacity: 0; transform: translateX(18px); } 8%, 78% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; transform: none; } }
+.ping { transform-box: fill-box; transform-origin: center; animation: ping 2s ease-out infinite; }
+@keyframes ping { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(2); } }
+.drag-c { animation: dragC 5s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes dragC { 0%, 10% { transform: none; opacity: 1; } 44% { transform: translate(-300px, 30px); opacity: 1; } 52%, 100% { transform: translate(-300px, 30px); opacity: 0; } }
+.prog-c { transform-box: fill-box; transform-origin: left; animation: progC 5s ease-out infinite; }
+@keyframes progC { 0%, 50% { transform: scaleX(0); } 80%, 100% { transform: scaleX(1); } }
+.done-c { opacity: 0; animation: doneC 5s infinite; }
+@keyframes doneC { 0%, 80% { opacity: 0; } 84%, 96% { opacity: 1; } 100% { opacity: 0; } }
+.leaves { transform-box: fill-box; transform-origin: center bottom; animation: sway 3.2s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.cone { animation: cone 2.4s ease-in-out infinite alternate; }
+@keyframes cone { from { opacity: .45; } to { opacity: .9; } }
+.live { animation: live 1.2s ease-in-out infinite alternate; }
+@keyframes live { to { opacity: .25; } }
+.vid-prog { transform-box: fill-box; transform-origin: left; animation: grow 9s linear infinite; }
+.day-scene .bars rect { animation-duration: .8s; }
+.waves path { animation: wave 1.6s ease-in-out infinite; }
+@keyframes wave { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+.finger { animation: finger 4s ease-in-out infinite; }
+.cur-e { animation: curE 4s ease-in-out infinite; }
+@keyframes finger { 0%, 100% { transform: translate(-70px, 8px); } 50% { transform: translate(70px, -12px); } }
+@keyframes curE { 0%, 100% { transform: translate(-110px, 40px); } 50% { transform: translate(110px, -30px); } }
+
+/* photos */
+img.wide { display: block; width: 100%; height: auto; max-width: 1080px; margin: clamp(48px, 7vw, 80px) auto 0; }
+img.wide.narrow { max-width: 860px; }
+img.wide.devices { max-width: 620px; }
+img.wide.house { max-width: 680px; }
+img.icon3d { display: block; width: 120px; height: auto; margin: 0 auto 20px; }
+.duo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; margin-top: clamp(48px, 7vw, 80px); }
+.duo .photo, .duo .frame { margin: 0; max-width: none; border-radius: 32px; background: var(--mist); }
+.grey .duo .photo, .grey .duo .frame { background: #fff; }
+.duo .photo { padding: clamp(16px, 3vw, 36px); display: grid; place-items: center; }
+.duo .photo img { display: block; width: 100%; height: auto; }
+.duo .frame { display: grid; place-items: center; padding: clamp(14px, 2.4vw, 30px); }
+@media (max-width: 860px) { .duo { grid-template-columns: 1fr; } }
+/* soften the cut edges of the desk photos */
+.duo .photo img, img.wide.fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, #000 82%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, #000 82%, transparent);
+  mask-composite: intersect;
+}
+
+
+/* numbers */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: clamp(56px, 8vw, 96px); }
+.stats .big { font-size: clamp(72px, 9vw, 120px); font-weight: 650; letter-spacing: -0.05em; line-height: 1; }
+.stats .unit { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.02em; margin-top: 12px; }
+.stats p { color: var(--grey); margin-top: 6px; }
+
+/* even more */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: clamp(56px, 7vw, 80px); }
+.tile { background: #fff; border-radius: 28px; padding: 40px 32px 36px; text-align: left; }
+.tile .art { aspect-ratio: 4 / 3; margin: 0 auto 28px; max-width: 260px; }
+.tile .art svg { width: 100%; height: 100%; display: block; }
+.tile p { color: var(--grey); margin-top: 8px; }
+.tile .needs { font-size: 14px; margin-top: 14px; color: var(--cobalt); }
+
+/* setup */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin: clamp(56px, 8vw, 96px) 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 24px; border-radius: 12px; background: var(--tint); color: var(--cobalt); font-size: 21px; font-weight: 650; }
+.steps p { color: var(--grey); margin-top: 10px; }
+.code { margin-top: 18px; font-size: 32px; font-weight: 650; letter-spacing: .12em; color: var(--cobalt); }
+
+/* download */
+.release { margin-top: 32px; font-size: 15px; color: var(--grey); }
+.release b { color: var(--ink); font-weight: 600; }
+.release a { color: var(--cobalt); text-decoration: none; }
+.release a:hover { text-decoration: underline; }
+.platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: clamp(56px, 7vw, 80px); }
+.plat { position: relative; background: #fff; border-radius: 28px; padding: 56px 36px 44px; display: flex; flex-direction: column; align-items: center; }
+.plat.mine { box-shadow: 0 0 0 2px var(--cobalt); }
+.plat .os { width: 52px; height: 52px; color: var(--ink); margin-bottom: 22px; }
+.plat .os svg { width: 100%; height: 100%; }
+.plat h3 { font-size: 32px; letter-spacing: -0.035em; }
+.plat p { margin-top: 10px; color: var(--grey); max-width: 24em; }
+.plat .actions { margin-top: auto; padding-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.plat .small-note { margin-top: 16px; font-size: 14px; color: var(--grey); }
+.mine-tag { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; color: var(--cobalt); }
+
+/* privacy */
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: clamp(56px, 8vw, 96px); }
+.facts svg { width: 36px; height: 36px; color: var(--cobalt); margin-bottom: 18px; }
+.facts p { margin-top: 10px; color: var(--grey); }
+.compare { max-width: 880px; margin: clamp(96px, 12vw, 144px) auto 0; text-align: left; }
+.compare h3 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -0.035em; text-align: center; margin-bottom: 40px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 600px; }
+th, td { text-align: left; padding: 20px 16px 20px 0; border-bottom: 1px solid var(--soft); vertical-align: top; }
+th { font-size: 15px; font-weight: 600; border-bottom-color: var(--line); }
+td:first-child { width: 40%; color: var(--ink); }
+td { color: var(--grey); }
+td.y { color: var(--ok); font-weight: 600; }
+
+/* help */
+.faq { max-width: 820px; margin: clamp(48px, 7vw, 72px) auto 0; border-top: 1px solid var(--line); text-align: left; }
+details { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; padding: 26px 48px 26px 0; font-size: 21px; font-weight: 600; letter-spacing: -0.02em; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 28px; font-weight: 300; color: var(--grey); transition: transform .2s; }
+details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+details p { padding: 0 48px 28px 0; color: var(--grey); }
+
+footer { background: var(--mist); padding: 0 0 40px; font-size: 12px; color: var(--grey); }
+footer .wrap { max-width: 1200px; display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 18px; }
+footer nav { display: flex; gap: 22px; }
+footer a { color: var(--grey); }
+
+@media (max-width: 860px) {
+  .tiles, .steps, .facts, .platforms, .stats { grid-template-columns: 1fr; }
+  .stats { gap: 56px; }
+  .tile { text-align: center; }
+}
+@media (max-width: 640px) {
+  .top nav { display: none; }
+  .top .wrap { justify-content: space-between; }
+  .stage .panel, .frame, .tile, .plat { border-radius: 22px; }
+  .plat { padding: 52px 22px 32px; }
+  summary { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  .stage .tilt { transform: none; }
+}
+
+/* Android app: scan to download on the phone */
+.apk-dialog { border: 0; border-radius: 28px; padding: 36px 36px 30px; max-width: 360px; width: calc(100% - 32px); text-align: center; background: #fff; color: var(--ink, #0B1020); box-shadow: 0 30px 80px rgba(11,16,32,.28); }
+.apk-dialog::backdrop { background: rgba(11,16,32,.45); }
+.apk-dialog h3 { margin: 0 0 6px; font-size: 22px; }
+.apk-dialog p { margin: 0; color: var(--grey); }
+.apk-dialog .qr { display: block; width: 220px; height: 220px; margin: 22px auto 16px; border-radius: 16px; box-shadow: 0 0 0 1px #E3E8F0; }
+.apk-dialog .url { font-size: 12px; word-break: break-all; margin-top: 10px; }
+.apk-dialog .url a { color: var(--cobalt); }
+.apk-dialog .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #F1F4F8; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; }
+.apk-dialog .x:hover { background: #E3E8F0; }
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icon.png" alt="">PhoneDesk</a>
+    <nav aria-label="Main">
+      <a href="#day">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#help">Help</a>
+    </nav>
+    <a class="btn primary small" href="#download">Download</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <img class="app-icon" src="img/icon.png" alt="">
+      <h1>Any Android phone.<br>Live on your PC.</h1>
+      <p class="lede">Pair in one tap, then use your phone in a sharp, smooth window that responds the moment you move. Its sound, camera, files and notifications come along. <b>No cables, no account, no cost.</b></p>
+      <div class="ctas">
+        <div class="split" data-split>
+          <a class="btn primary split-main" id="heroBtn" data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl" id="heroLabel">Download for Windows</span></a>
+          <button class="btn primary split-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="heroMenu" aria-label="Choose a version"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="menu" id="heroMenu" role="menu" aria-label="Versions" hidden><p class="group" role="presentation">Windows</p><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-x64.exe" data-label="Download for Windows" href="#"><span class="t">Windows 64-bit</span><span class="s">Most Windows 10 and 11 PCs</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-arm64.exe" data-label="Download for Windows on Arm" href="#"><span class="t">Windows on Arm</span><span class="s">Laptops with Snapdragon chips</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><hr role="presentation"><p class="group" role="presentation">Android</p><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk.apk" data-label="Download the Android app" href="#"><span class="t">Android app</span><span class="s">APK for Android 10 or newer</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></div>
+        </div>
+        <a class="btn outline" id="heroAlt" data-file="PhoneDesk.apk" href="#download">Get the Android app</a>
+      </div>
+      <p class="note" id="heroNote">Free. Windows 10 and 11, with a companion app for Android 10 or newer.</p>
+      <ul class="usp">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".12"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Any Android brand</b>iQOO, Xiaomi, OnePlus, Pixel and more</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".12"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Wireless</b>Over your own Wi-Fi</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".12"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Free and open source</b>Every line of code on GitHub</span></li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="panel video-panel">
+        <video id="heroVideo" src="media/hero.mp4" poster="media/hero-poster.jpg" muted playsinline loop preload="metadata"
+          aria-label="PhoneDesk demo: the phone pairs with the PC by matching a number, its screen appears sharp in a window, taps and scrolls show on both at once, then a notification and a file arrive."></video>
+        <button class="vctl" id="vctl" type="button" aria-label="Pause video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/><path class="i-play" d="M7 5v14l12-7z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="chaps" id="chaps">
+        <button class="chap" data-start="0" data-end="4.7"><span class="bar"><i></i></span><b>Connect in a tap</b><span>Match a number once</span></button>
+        <button class="chap" data-start="4.7" data-end="10.3"><span class="bar"><i></i></span><b>Sharp mirroring</b><span>Full quality, smooth video</span></button>
+        <button class="chap" data-start="10.3" data-end="15.2"><span class="bar"><i></i></span><b>Instant response</b><span>Taps land on both at once</span></button>
+        <button class="chap" data-start="15.2" data-end="24"><span class="bar"><i></i></span><b>Alerts and files</b><span>Straight to your PC</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec grey center" id="day" style="padding-bottom:0">
+    <div class="wrap">
+      <h2>One day at your desk.</h2>
+      <p class="lede">Five moments where the phone and the PC work as one, and the phone never leaves your bag.</p>
+      <img class="wide fade" src="img/photos/desk.webp" width="1700" height="831" alt="A tidy desk with a monitor and a phone on a stand, both showing the same phone screen." loading="lazy" decoding="async">
+    </div>
+  </section>
+
+  <section class="sec grey center moment" data-moment="0">
+    <div class="wrap">
+      <span class="time">09:12</span>
+      <h2>Leave it in your bag.</h2>
+      <p class="lede">The phone's screen opens in a window on the PC. <b>Click with the mouse, type with the real keyboard</b> and paste text across.</p>
+      <div class="duo"><figure class="photo"><img src="img/photos/m1-bag.webp" width="1300" height="975" alt="A phone tucked in a canvas bag beside a desk, while its screen shows in a window on the PC monitor." loading="lazy" decoding="async"></figure><div class="frame"></div></div>
+    </div>
+  </section>
+
+  <section class="sec center moment" data-moment="1">
+    <div class="wrap">
+      <span class="time">10:40</span>
+      <h2>Messages, without the reach.</h2>
+      <p class="lede">Phone notifications <b>appear on the PC as they arrive</b>, so you stay in what you're doing.</p>
+      <div class="duo"><figure class="photo"><img src="img/photos/m2-alerts.webp" width="1300" height="974" alt="Hands typing at a desk while phone notifications appear on the monitor; the phone lies face down on a blue coaster." loading="lazy" decoding="async"></figure><div class="frame"></div></div>
+    </div>
+  </section>
+
+  <section class="sec grey center moment" data-moment="2">
+    <div class="wrap">
+      <span class="time">13:05</span>
+      <h2>A file, without the cable.</h2>
+      <p class="lede"><b>Drop files onto the phone window</b>, or share from the phone straight to the PC.</p>
+      <div class="duo"><figure class="photo"><img src="img/photos/m3-files.webp" width="1300" height="988" alt="A laptop dropping a PDF onto the phone window, and the phone receiving it in its Downloads, with the cable left unplugged." loading="lazy" decoding="async"></figure><div class="frame"></div></div>
+    </div>
+  </section>
+
+  <section class="sec center moment" data-moment="3">
+    <div class="wrap">
+      <span class="time">15:30</span>
+      <h2>Show what's in front of you.</h2>
+      <p class="lede">The phone's camera becomes <b>a live view on the PC</b>, front or back.</p>
+      <div class="duo"><figure class="photo"><img src="img/photos/m4-camera.webp" width="1300" height="889" alt="A phone on a small tripod filming a plant, and the live camera view on the PC monitor." loading="lazy" decoding="async"></figure><div class="frame"></div></div>
+    </div>
+  </section>
+
+  <section class="sec grey center moment" data-moment="4">
+    <div class="wrap">
+      <span class="time">19:00</span>
+      <h2>Lean back.</h2>
+      <p class="lede">Use the phone as <b>a trackpad from the sofa</b>, and hear its videos and music through the PC speakers.</p>
+      <div class="duo"><figure class="photo"><img src="img/photos/m5-sofa.webp" width="1300" height="928" alt="A hand on the sofa using the phone as a trackpad, while a video with the phone’s sound plays on the monitor." loading="lazy" decoding="async"></figure><div class="frame"></div></div>
+    </div>
+  </section>
+
+  <section class="sec center">
+    <div class="wrap">
+      <h2>Simple by design.</h2>
+      <img class="wide narrow" src="img/photos/link.webp" width="1113" height="627" alt="A phone and a monitor joined by a thin blue line of light, the PhoneDesk app open on both." loading="lazy" decoding="async">
+      <div class="stats">
+        <div><div class="big">2</div><span class="unit">installs</span><p>One on the PC, one on the phone.</p></div>
+        <div><div class="big">0</div><span class="unit">accounts</span><p>Nothing to sign up for.</p></div>
+        <div><div class="big">4</div><span class="unit">digits to pair</span><p>Match a number once. After that it connects by itself.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec center" id="highlights">
+    <div class="wrap">
+      <h2>Your phone's files, on your PC.</h2>
+      <p class="lede">Browse, copy and receive files over Wi-Fi. <b>No cable, no cloud.</b></p>
+      <div class="tiles">
+        <article class="tile">
+          <div class="art" data-scene="files"></div>
+          <h3>Phone storage on the PC</h3>
+          <p>Open the phone's folders from the PC. Look through them, open a file or copy it over.</p>
+          <p class="needs">Turn on "Phone storage on PC" in the phone app</p>
+        </article>
+        <article class="tile">
+          <div class="art" data-scene="mirror"></div>
+          <h3>Files arrive with a notice</h3>
+          <p>Send from the phone and the PC tells you. Click the notice to open the folder, or drag files out of the list.</p>
+        </article>
+        <article class="tile">
+          <div class="art" data-scene="cast"></div>
+          <h3>Cast and it opens itself</h3>
+          <p>Start casting on the PC and the phone opens the screen view straight away.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec grey center">
+    <div class="wrap">
+      <h2>Even more, when you want it.</h2>
+      <div class="tiles">
+        <article class="tile">
+          <div class="art" data-scene="cast"></div>
+          <h3>Your PC on the phone</h3>
+          <p>See the computer's screen on the phone and tap to click.</p>
+        </article>
+        <article class="tile">
+          <div class="art" data-scene="desktop"></div>
+          <h3>Desktop mode</h3>
+          <p>A separate desktop from your phone, with resizable app windows.</p>
+          <p class="needs">Needs USB debugging</p>
+        </article>
+        <article class="tile">
+          <div class="art" data-scene="apps"></div>
+          <h3>App windows</h3>
+          <p>Open any phone app in its own window, next to your PC apps.</p>
+          <p class="needs">Needs USB debugging</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec center" id="setup">
+    <div class="wrap">
+      <h2>Connected in a minute.</h2>
+      <p class="lede">Your phone and PC just need to be on the same Wi-Fi.</p>
+      <ol class="steps">
+        <li><h3>Install on your PC</h3><p>Download PhoneDesk and open it. It shows a QR code for the phone app.</p></li>
+        <li><h3>Install the phone app</h3><p>Scan the code with the phone's camera, or download the APK on the phone.</p></li>
+        <li><h3>Match the number</h3><p>Tap your PC in the phone app. When both screens show the same number, click Connect.</p><div class="code" aria-hidden="true">4821</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec grey center" id="download">
+    <div class="wrap">
+      <img class="icon3d" src="img/photos/icon-3d.webp" width="360" height="419" alt="" loading="lazy" decoding="async">
+      <h2>Get PhoneDesk.</h2>
+      <p class="lede">Install it on your Windows PC, then the app on your Android phone. <b>Both are free.</b></p>
+      <img class="wide devices" src="img/photos/devices.webp" width="856" height="740" alt="A phone showing its home screen beside a monitor showing PhoneDesk and the same phone screen in a window." loading="lazy" decoding="async">
+      <div class="platforms">
+        <article class="plat" data-os="windows">
+          <div class="os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></div>
+          <h3>Windows</h3>
+          <p>Windows 10 and 11. Laptops with Snapdragon chips need Windows on Arm, in the menu.</p>
+          <div class="actions">
+            <div class="split" data-split>
+          <a class="btn primary split-main"  data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl">Download for Windows</span></a>
+          <button class="btn primary split-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="winMenu" aria-label="Choose a version"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="menu" id="winMenu" role="menu" aria-label="Versions" hidden><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-x64.exe" data-label="Download for Windows" href="#"><span class="t">Windows 64-bit</span><span class="s">Most Windows 10 and 11 PCs</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-arm64.exe" data-label="Download for Windows on Arm" href="#"><span class="t">Windows on Arm</span><span class="s">Laptops with Snapdragon chips</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></div>
+        </div>
+          </div>
+        </article>
+        <article class="plat" data-os="android">
+          <div class="os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 9.2 5 6.5a.5.5 0 1 1 .9-.5l1.6 2.8A9.6 9.6 0 0 1 12 7.8c1.6 0 3.2.4 4.5 1L18.1 6a.5.5 0 1 1 .9.5l-1.6 2.7A8 8 0 0 1 21 15.5H3a8 8 0 0 1 3.6-6.3zM8 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg></div>
+          <h3>Android</h3>
+          <p>Android 10 or newer. Scan a QR code with the phone to download it, then open the file to install.</p>
+          <div class="actions"><a class="btn primary" data-file="PhoneDesk.apk" href="#">Get the Android app</a></div>
+          <p class="small-note">The PC app also shows this QR code on its Connect screen.</p>
+        </article>
+      </div>
+      <p class="release" id="release" hidden>Latest version <b id="relVer"></b> <span id="relDate"></span> · <a id="relLink" href="https://github.com/thomaschackoks/phonedesk-android/releases">What’s new</a></p>
+    </div>
+  </section>
+
+  <section class="sec center" id="privacy">
+    <div class="wrap">
+      <h2>Private by design.</h2>
+      <img class="wide house" src="img/photos/private.webp" width="1200" height="914" alt="A small model house with a phone and a laptop inside, joined by a line of light, both showing the same pairing number." loading="lazy" decoding="async">
+      <div class="facts">
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5M5 9.5V20h14V9.5"/><path d="M9.5 15.5a3.5 3.5 0 0 1 5 0"/><circle cx="12" cy="18" r=".8" fill="currentColor"/></svg>
+          <h3>Stays on your network</h3>
+          <p>The phone and PC talk directly over your own Wi-Fi. Nothing goes through the internet.</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Nothing connects without you</h3>
+          <p>A phone gets in only after you match its number on the PC. Remove it any time.</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>
+          <h3>Open source</h3>
+          <p>All the code is <a href="https://github.com/thomaschackoks/phonedesk-android">on GitHub</a>. Built on scrcpy and Electron.</p>
+        </div>
+      </div>
+      <div class="compare">
+        <h3>Two ways to connect.</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>Phone app over Wi-Fi</th><th>USB debugging</th></tr></thead>
+            <tbody>
+              <tr><td>Setup</td><td>Install the app, match the number</td><td>Turn on Developer options and USB debugging</td></tr>
+              <tr><td>Mirror and control, sound, camera, files, keyboard</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+              <tr><td>Notifications on the PC</td><td class="y">Yes</td><td>No</td></tr>
+              <tr><td>Trackpad and PC screen inside the phone app</td><td class="y">Yes</td><td>Through the QR code</td></tr>
+              <tr><td>Desktop mode and app windows</td><td>No</td><td class="y">Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec grey center" id="help">
+    <div class="wrap">
+      <h2>Help.</h2>
+      <div class="faq">
+        <details><summary>Windows says “Windows protected your PC”</summary><p>That appears for apps that aren't code-signed yet. Click <b>More info</b>, then <b>Run anyway</b>. The installer also lets PhoneDesk through Windows Firewall on private networks, so your phone can find the PC.</p></details>
+        <details><summary>Android warns about installing an unknown app</summary><p>Allow your browser or Files app to install apps when Android asks. If Play Protect warns, tap <b>More details › Install anyway</b>. The app isn't on the Play Store yet.</p></details>
+        <details><summary>“Control from PC” is greyed out on the phone</summary><p>Android blocks this for apps installed outside the Play Store until you allow it. Go to <b>Settings › Apps › PhoneDesk › ⋮ (top right) › Allow restricted settings</b>, then turn on Control from PC in the PhoneDesk app.</p></details>
+        <details><summary>The phone doesn't find my PC</summary><p>Check that both are on the same Wi-Fi network; guest networks often keep devices apart. In the phone app you can also tap <b>Enter address</b> and type the address shown on the PC's Connect screen.</p></details>
+        <details><summary>Which Windows version do I need?</summary><p>Most PCs need the standard download (64-bit). Laptops with Snapdragon chips need <b>Windows on Arm</b>. PhoneDesk works on Windows 10 and 11.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>PhoneDesk, made by <a href="https://thomaschackoks.com">Thomas</a>. Free and open source.</span>
+    <nav aria-label="Footer"><a href="https://github.com/thomaschackoks/phonedesk-android">Source on GitHub</a><a href="https://github.com/thomaschackoks/phonedesk-android/releases">All releases</a></nav>
+  </div>
+</footer>
+
+  <dialog class="apk-dialog" id="apkDialog" aria-labelledby="apkTitle">
+    <button class="x" id="apkClose" aria-label="Close">&times;</button>
+    <h3 id="apkTitle">Get the Android app</h3>
+    <p>Point your phone's camera at this code to download it.</p>
+    <img class="qr" src="img/qr-apk.svg" width="220" height="220" alt="QR code that downloads the PhoneDesk Android app">
+    <p>Open the file when it finishes, and allow the install if Android asks.</p>
+    <p class="url">No camera? Open <a href="https://github.com/thomaschackoks/phonedesk-android/releases/latest/download/PhoneDesk.apk">this link</a> on the phone.</p>
+  </dialog>
+<script src="illustrations.js"></script>
+<script src="scenes.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

@@ -115,12 +115,13 @@ class InputInjector {
         if (msg.dx) this.send(`hw ${n(msg.dx)}`);
         break;
       case 'text': if (msg.s) this.send('t ' + Buffer.from(String(msg.s).slice(0, 2000), 'utf8').toString('base64')); break;
-      case 'key': if (VK[msg.k] != null) this.send(`k ${VK[msg.k]}`); break;
-      case 'combo': if (COMBOS[msg.k]) this.send('combo ' + COMBOS[msg.k].join('+')); break;
+      case 'key': if (has(VK, msg.k)) this.send(`k ${VK[msg.k]}`); break;
+      case 'combo': if (has(COMBOS, msg.k)) this.send('combo ' + COMBOS[msg.k].join('+')); break;
     }
   }
 }
 
+function has(o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); }
 function btn(b) { return b === 'r' ? 'r' : b === 'm' ? 'm' : 'l'; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 

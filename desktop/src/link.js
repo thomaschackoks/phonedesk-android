@@ -68,12 +68,12 @@ class LinkHub extends EventEmitter {
         // First message must be hello.
         if (isBinary) return ws.close();
         let hello; try { hello = JSON.parse(raw); } catch (e) { return ws.close(); }
-        if (hello.t !== 'hello' || !hello.id) return ws.close();
+        if (hello.t !== 'hello' || !validId(hello.id)) return ws.close();
         phoneId = String(hello.id);
         clearTimeout(timer);
         hello.ip = ip;
-        const known = this.data.phones[phoneId];
-        if (known && hello.token && safeEqual(known.token, hello.token)) {
+        const known = this.knownPhone(phoneId);
+        if (known && typeof hello.token === 'string' && hello.token && typeof known.token === 'string' && known.token && safeEqual(known.token, hello.token)) {
           this.json(ws, { t: 'welcome', pc: this.pcName(), pcId: this.data.pcId });
           this.accept(phoneId, ws, hello);
         } else {
@@ -87,7 +87,11 @@ class LinkHub extends EventEmitter {
       }
       if (this.online.get(phoneId)?.ws !== ws) return;
       if (isBinary) this.onBinary(phoneId, raw);
-      else { let o; try { o = JSON.parse(raw); } catch (e) { return; } this.onJson(phoneId, o); }
+      else {
+        let o; try { o = JSON.parse(raw); } catch (e) { return; }
+        // A bad message from the phone must never take the whole app down.
+        try { this.onJson(phoneId, o); } catch (e) { console.warn('[link] message', e.message); }
+      }
     });
     ws.on('close', () => {
       clearTimeout(timer);
@@ -113,12 +117,17 @@ class LinkHub extends EventEmitter {
     return true;
   }
 
+  // Only phones that really are in the paired list (never inherited keys like "__proto__").
+  knownPhone(id) {
+    return Object.prototype.hasOwnProperty.call(this.data.phones, id) ? this.data.phones[id] : null;
+  }
+
   accept(phoneId, ws, hello) {
     const old = this.online.get(phoneId);
     if (old && old.ws !== ws) try { old.ws.close(); } catch (e) {}
     this.online.set(phoneId, { ws, hello, status: {} });
-    const rec = this.data.phones[phoneId];
-    if (rec && hello.name && rec.name !== hello.name) { rec.name = hello.name; this.save(); }
+    const rec = this.knownPhone(phoneId);
+    if (rec && typeof hello.name === 'string' && hello.name && rec.name !== hello.name) { rec.name = hello.name; this.save(); }
     this.emit('phones');
     this.emit('online', phoneId);
   }
@@ -173,7 +182,15 @@ class LinkHub extends EventEmitter {
     let file = path.join(this.downloadsDir, name);
     const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
     for (let i = 2; fs.existsSync(file); i++) file = path.join(this.downloadsDir, `${base} (${i})${ext}`);
-    this.incoming.set(`${phoneId}:${o.id}`, { stream: fs.createWriteStream(file), name: path.basename(file), file });
+    const key = `${phoneId}:${o.id}`;
+    const stream = fs.createWriteStream(file);
+    // Disk full, file locked, access denied: drop this transfer instead of crashing the app.
+    stream.on('error', (e) => {
+      console.warn('[link] file', e.message);
+      this.incoming.delete(key);
+      this.emit('file-failed', phoneId, { name: path.basename(file), error: e.message });
+    });
+    this.incoming.set(key, { stream, name: path.basename(file), file });
   }
 
   fileEnd(phoneId, o) {
@@ -229,6 +246,9 @@ class LinkHub extends EventEmitter {
 
   isOnline(id) { return this.online.has(id); }
 }
+
+// Phone ids are UUIDs made by the app; accept only that shape so they can never be object keys like "__proto__".
+function validId(id) { return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
 
 function safeEqual(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));

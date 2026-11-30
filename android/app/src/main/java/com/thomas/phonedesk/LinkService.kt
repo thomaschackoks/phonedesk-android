@@ -14,6 +14,10 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
@@ -111,6 +115,8 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
+    private val retryRun = Runnable { reconnect() }
+    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
     private var projection: MediaProjection? = null
     private var screen: ScreenStreamer? = null
     private var audio: AudioStreamer? = null
@@ -126,6 +132,11 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** What is being shared right now, for the tiles on the main screen. */
+    val isMirroring get() = screen != null
+    val isSoundOn get() = audio != null
+    val isCameraOn get() = camera != null
+
     override fun onCreate() {
         super.onCreate()
         running = this
@@ -136,12 +147,15 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         Link.handler = this
         Link.addListener(this)
         main.postDelayed(statusTick, 30_000)
+        watchWifi()
     }
 
     override fun onDestroy() {
         running = null
         stopSharing()
         stopCamera()
+        unwatchWifi()
+        main.removeCallbacks(retryRun)
         Link.removeListener(this)
         if (Link.handler === this) Link.handler = null
         Link.close()
@@ -175,8 +189,8 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
                 if (intent != null && host != null) {
                     val pc = PcInfo(intent.getStringExtra("pcId") ?: "", intent.getStringExtra("name") ?: "PC", host, intent.getIntExtra("port", 7777))
                     connect(pc)
-                } else if (!Link.isConnected) {
-                    prefs.pc?.let { connect(it) }
+                } else if (!Link.isConnected && prefs.pc != null) {
+                    reconnect()
                 }
             }
         }
@@ -185,7 +199,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
 
     private fun connect(pc: PcInfo) {
         retries = 0
-        Link.connect(pc, hello(this))
+        Link.connect(pc, hello(this), Net.wifi(this))
     }
 
     // ---------- Notification ----------
@@ -233,24 +247,59 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             stopSharing()
             stopCamera()
             if (userClosed || Link.state == Link.State.DENIED) return@post
-            // Reconnect with growing pauses; every few tries, look the PC up again in case its address changed.
-            val delay = minOf(20_000L, 2_000L * (1 shl minOf(retries, 4)))
+            // Try again with short, growing pauses (1.5 s up to 12 s).
+            val delay = minOf(12_000L, 1_500L * (1 shl minOf(retries, 3)))
             retries++
-            main.postDelayed({ reconnect() }, delay)
+            main.removeCallbacks(retryRun)
+            main.postDelayed(retryRun, delay)
         }
     }
 
+    /**
+     * Finds the saved PC on the Wi-Fi first (its address may have changed) and connects there,
+     * falling back to the last known address. Does nothing while a connection attempt is already running.
+     */
     private fun reconnect() {
-        if (userClosed || Link.isConnected || Link.state == Link.State.CONNECTING) return
+        if (userClosed || Link.isConnected || Link.state == Link.State.CONNECTING || Link.state == Link.State.PAIRING || Link.state == Link.State.DENIED) return
         val saved = prefs.pc ?: return
-        if (retries % 3 == 2) {
-            Thread {
-                val found = Discovery.find(this, 2000).firstOrNull { it.pcId == saved.pcId }
-                main.post { Link.connect(found ?: saved, hello(this)) }
-            }.start()
-        } else {
-            Link.connect(saved, hello(this))
+        if (Net.wifi(this) == null) { Link.waitForWifi(); return }
+        Thread {
+            val found = Discovery.find(this, 1800, want = saved.pcId).firstOrNull { it.pcId == saved.pcId }
+            main.post {
+                if (userClosed || Link.isConnected || Link.state == Link.State.CONNECTING) return@post
+                val net = Net.wifi(this)
+                if (net == null) { Link.waitForWifi(); return@post }
+                Link.connect(found ?: saved, hello(this), net)
+            }
+        }.start()
+    }
+
+    // ---------- Wi-Fi coming and going ----------
+    private fun watchWifi() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val req = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                // Give the network a moment to finish getting its address, then connect right away.
+                main.post { retries = 0; main.removeCallbacks(retryRun); main.postDelayed(retryRun, 1000) }
+            }
+            override fun onLost(network: Network) {
+                main.post {
+                    if (Net.wifi(this@LinkService) == null) {
+                        main.removeCallbacks(retryRun)
+                        if (Link.isConnected || Link.state == Link.State.CONNECTING) Link.drop("Wi-Fi disconnected.")
+                        Link.waitForWifi()
+                    }
+                }
+            }
         }
+        try { cm.registerNetworkCallback(req, cb); wifiCallback = cb } catch (_: Exception) {}
+    }
+
+    private fun unwatchWifi() {
+        val cb = wifiCallback ?: return
+        wifiCallback = null
+        try { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } catch (_: Exception) {}
     }
 
     override fun onMessage(o: JSONObject) {
@@ -370,6 +419,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         s.fps = mirrorOpts.optInt("fps", 60)
         screen = s
         s.start()
+        Link.refresh()
     }
 
     private fun startAudio(p: MediaProjection) {
@@ -379,6 +429,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         }
         val a = AudioStreamer(p)
         if (a.start()) audio = a else Link.send(Link.msg("need", "what" to "audio"))
+        Link.refresh()
     }
 
     private fun stopSharing() {
@@ -392,6 +443,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         if (p != null) {
             try { foreground(false) } catch (_: Exception) {}
         }
+        Link.refresh()
     }
 
     // ---------- Camera ----------
@@ -432,6 +484,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         foreground(projection != null, true)
         c.start()
         Link.send(Link.msg("camera", "state" to "started"))
+        Link.refresh()
     }
 
     private fun stopCamera() {
@@ -439,6 +492,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         camera = null
         c.stop()
         try { foreground(projection != null, false) } catch (_: Exception) {}
+        Link.refresh()
     }
 
     // ---------- Files from the PC → Downloads/PhoneDesk ----------

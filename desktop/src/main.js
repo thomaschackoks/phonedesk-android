@@ -209,6 +209,23 @@ function wireLink() {
     if (o.state === 'declined') { send('link:toast', { kind: 'err', text: 'Screen sharing was cancelled on the phone.' }); endLinkSessions(id); }
   });
   link.on('mirror-request', (id) => send('link:mirror-request', id));
+  // Features started or stopped from the phone's screen.
+  link.on('start-request', (id, o) => {
+    try {
+      if (o.what === 'mirror') send('link:mirror-request', id);      // the app starts it with the chosen quality
+      else if (o.what === 'audio') startLinkAudio(id);
+      else if (o.what === 'camera') openCamera(id, { front: !!o.front });
+      else if (o.what === 'keys') openKeys(id);
+    } catch (e) { send('link:toast', { kind: 'err', text: String(e && e.message || e) }); }
+  });
+  link.on('stop-request', (id, o) => {
+    const st = linkState(id);
+    const close = (w) => { if (w && !w.isDestroyed()) w.close(); };
+    if (o.what === 'mirror') close(st.win);
+    else if (o.what === 'camera') close(st.cameraWin);
+    else if (o.what === 'keys') close(st.keysWin);
+    else if (o.what === 'audio' && st.audioSession) sessions.stop(st.audioSession.id);
+  });
   link.on('camera-video', (id, buf) => toMirror(id, 'mirror:frame', buf, 'cameraWin'));
   link.on('camera-state', (id, o) => {
     toMirror(id, 'mirror:state', o, 'cameraWin');

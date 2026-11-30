@@ -12,6 +12,7 @@ const EventEmitter = require('events');
 const { WebSocketServer } = require('ws');
 
 const DISCOVERY_PORT = 47823;
+const FEATURES = new Set(['mirror', 'audio', 'camera', 'keys']);
 
 class LinkHub extends EventEmitter {
   constructor({ dataDir, downloadsDir }) {
@@ -149,6 +150,9 @@ class LinkHub extends EventEmitter {
       case 'notif': this.emit('notif', phoneId, o); break;
       case 'mirror': this.emit('mirror-state', phoneId, o); break;
       case 'mirror-request': this.emit('mirror-request', phoneId); break;
+      // The phone asks the PC to start or stop a feature (mirror, sound, camera, keyboard).
+      case 'start': if (FEATURES.has(o.what)) this.emit('start-request', phoneId, o); break;
+      case 'stop': if (FEATURES.has(o.what)) this.emit('stop-request', phoneId, o); break;
       case 'camera': this.emit('camera-state', phoneId, o); break;
       case 'remote-open': this.emit('remote-open', phoneId, o); break;
       case 'need': this.emit('need', phoneId, o.what); break;

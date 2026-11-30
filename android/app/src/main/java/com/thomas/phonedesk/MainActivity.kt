@@ -70,12 +70,30 @@ class MainActivity : Activity(), Link.Listener {
         renderPerms()
     }
 
+    /** The status area is a plain column while connected (slim bar + tiles) and a card for every other state. */
+    private fun styleStatusBox(card: Boolean) {
+        if (card) {
+            statusBox.background = ui.rounded(ui.color(R.color.surface), 30)
+            statusBox.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(20))
+        } else {
+            statusBox.background = null
+            statusBox.setPadding(0, 0, 0, 0)
+        }
+    }
+
     private fun renderStatus() {
         statusBox.removeAllViews()
+        val pcName = Link.pc?.name ?: prefs.pc?.name ?: "your PC"
+        if (Link.state == Link.State.CONNECTED) {
+            styleStatusBox(card = false)
+            statusBox.gravity = Gravity.START
+            renderConnected(pcName)
+            return
+        }
+        styleStatusBox(card = true)
         statusBox.gravity = Gravity.CENTER_HORIZONTAL
         val art = ImageView(this).apply { setImageResource(R.drawable.illus_link); adjustViewBounds = true }
         statusBox.addView(art, LinearLayout.LayoutParams(ui.dp(260), LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(10) })
-        val pcName = Link.pc?.name ?: prefs.pc?.name ?: "your PC"
 
         fun title(t: String, sub: String) {
             statusBox.addView(ui.text(t, 20f, bold = true).apply { gravity = Gravity.CENTER }, ui.lp())
@@ -83,26 +101,6 @@ class MainActivity : Activity(), Link.Listener {
         }
 
         when (Link.state) {
-            Link.State.CONNECTED -> {
-                title("Connected to $pcName", "Choose what to do. Your PC can also start these.")
-                val grid = ui.column()
-                fun pairRow(a: View, b: View) {
-                    val r = ui.row()
-                    r.addView(a, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(5) })
-                    r.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(5) })
-                    grid.addView(r, ui.lp(bottom = 10))
-                }
-                pairRow(
-                    ui.tile(R.drawable.ic_mirror, "Show on PC", "Mirror this phone") { Link.send(Link.msg("mirror-request")) },
-                    ui.tile(R.drawable.ic_trackpad, "Trackpad", "Mouse & keyboard") { openRemote("pad") }
-                )
-                pairRow(
-                    ui.tile(R.drawable.ic_cast, "PC screen", "See & control the PC") { openRemote("screen") },
-                    ui.tile(R.drawable.ic_folder, "Send files", "To the PC's Downloads") { pickFiles() }
-                )
-                statusBox.addView(grid, ui.lp())
-                statusBox.addView(ui.button("Disconnect") { disconnect(forget = false) }, ui.lp(top = 4))
-            }
             Link.State.CONNECTING -> title("Connecting to $pcName…", "This takes a moment.")
             Link.State.PAIRING -> {
                 statusBox.addView(ui.text(Link.pairCode ?: "····", 44f, bold = true, colorId = R.color.accent).apply {
@@ -113,12 +111,82 @@ class MainActivity : Activity(), Link.Listener {
             Link.State.DENIED -> title("$pcName didn't accept this phone", "Choose your PC below to try again.")
             else -> {
                 if (prefs.pc != null) {
-                    title("Looking for $pcName…", "Make sure PhoneDesk is open on the PC and both are on the same Wi-Fi.")
+                    val err = Link.friendlyError()
+                    title("Looking for $pcName…", err ?: "Make sure PhoneDesk is open on the PC and both are on the same Wi-Fi.")
                     statusBox.addView(ui.button("Forget this PC") { disconnect(forget = true) }, ui.lp())
                 } else {
                     title("Connect to your PC", "Open PhoneDesk on your PC. It shows up below when both are on the same Wi-Fi.")
                 }
             }
+        }
+    }
+
+    /** Slim "connected" bar on top, then one tile per feature. */
+    private fun renderConnected(pcName: String) {
+        val bar = ui.row().apply {
+            setPadding(ui.dp(16), ui.dp(10), ui.dp(10), ui.dp(10))
+            background = ui.rounded(ui.color(R.color.surface), 24)
+        }
+        bar.addView(View(this).apply { background = ui.rounded(ui.color(R.color.ok), 5) }, LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)).apply { rightMargin = ui.dp(12) })
+        val texts = ui.column()
+        texts.addView(ui.text("Connected", 14f, bold = true))
+        texts.addView(ui.text(pcName, 12.5f, colorId = R.color.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        bar.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(ui.text("Disconnect", 13f, bold = true).apply {
+            gravity = Gravity.CENTER
+            minHeight = ui.dp(40)
+            setPadding(ui.dp(16), 0, ui.dp(16), 0)
+            background = ui.rounded(ui.color(R.color.raise), 20)
+            isClickable = true
+            setOnClickListener { disconnect(forget = false) }
+        })
+        statusBox.addView(bar, ui.lp(bottom = 14))
+
+        val svc = LinkService.running
+        val mirroring = svc?.isMirroring == true
+        val soundOn = svc?.isSoundOn == true
+        val cameraOn = svc?.isCameraOn == true
+        val audioOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val cameraOk = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val notifOn = prefs.sendNotifications && NotifService.isOn(this)
+
+        val tiles = listOf(
+            ui.tile(R.drawable.ic_mirror, "Show on PC", "Mirror this phone's screen", if (mirroring) "On" else null, mirroring) {
+                if (mirroring) startService(Intent(this, LinkService::class.java).setAction(LinkService.ACTION_STOP_SHARING))
+                else Link.send(Link.msg("mirror-request"))
+            },
+            ui.tile(R.drawable.ic_sound, "Sound on PC", "Play this phone's audio on the PC", if (soundOn) "On" else if (!audioOk) "Allow" else null, soundOn) {
+                when {
+                    !audioOk -> requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_PERMS)
+                    soundOn -> Link.send(Link.msg("stop", "what" to "audio"))
+                    else -> Link.send(Link.msg("start", "what" to "audio"))
+                }
+            },
+            ui.tile(R.drawable.ic_camera, "Camera on PC", "Use this phone as a webcam", if (cameraOn) "On" else if (!cameraOk) "Allow" else null, cameraOn) {
+                when {
+                    !cameraOk -> requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_PERMS)
+                    cameraOn -> Link.send(Link.msg("stop", "what" to "camera"))
+                    else -> Link.send(Link.msg("start", "what" to "camera", "front" to false))
+                }
+            },
+            ui.tile(R.drawable.ic_keyboard, "PC keyboard", "Type on this phone from the PC") {
+                Link.send(Link.msg("start", "what" to "keys"))
+            },
+            ui.tile(R.drawable.ic_trackpad, "Trackpad", "Use this phone as a mouse") { openRemote("pad") },
+            ui.tile(R.drawable.ic_cast, "PC screen", "See and control the PC") { openRemote("screen") },
+            ui.tile(R.drawable.ic_folder, "Send files", "To the PC's Downloads") { pickFiles() },
+            ui.tile(R.drawable.ic_bell, "Notifications", "Show them on the PC", if (notifOn) "On" else null, notifOn) {
+                if (!NotifService.isOn(this)) startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                else { prefs.sendNotifications = !prefs.sendNotifications; render() }
+            }
+        )
+        var k = 0
+        while (k < tiles.size) {
+            val r = ui.row().apply { gravity = Gravity.TOP }
+            r.addView(tiles[k], LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { rightMargin = ui.dp(5) })
+            r.addView(tiles[k + 1], LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = ui.dp(5) })
+            statusBox.addView(r, ui.lp(bottom = 10))
+            k += 2
         }
     }
 
@@ -171,7 +239,9 @@ class MainActivity : Activity(), Link.Listener {
                 // If the saved PC moved to a new address, reconnect there.
                 val saved = prefs.pc
                 val match = list.firstOrNull { it.pcId == saved?.pcId }
-                if (match != null && !Link.isConnected && Link.state != Link.State.CONNECTING) LinkService.start(this, match)
+                // A slow attempt at the old address must not block the new one.
+                val busyOnSameHost = Link.state == Link.State.CONNECTING && Link.pc?.host == match?.host
+                if (match != null && !Link.isConnected && Link.state != Link.State.PAIRING && !busyOnSameHost) LinkService.start(this, match)
             }
         }.start()
     }

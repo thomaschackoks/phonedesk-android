@@ -1,5 +1,6 @@
 package com.thomas.phonedesk
 
+import android.net.Network
 import android.os.Handler
 import android.os.Looper
 import okhttp3.OkHttpClient
@@ -55,9 +56,41 @@ object Link {
     fun removeListener(l: Listener) { listeners.remove(l) }
     private fun changed() { main.post { for (l in listeners) l.onLinkChanged() } }
 
+    /** Lets screens redraw when something other than the connection changed (sharing started, camera stopped). */
+    fun refresh() = changed()
+
+    /** Wi-Fi went away: stop waiting on a dead socket and let the service try again when Wi-Fi is back. */
+    @Synchronized
+    fun drop(reason: String) {
+        generation++
+        ws?.cancel()
+        ws = null
+        if (state != State.IDLE) set(State.OFFLINE, reason)
+        handler?.onClosed()
+    }
+
+    /** No Wi-Fi: say so and wait; the service reconnects by itself when Wi-Fi is back. */
+    fun waitForWifi() {
+        if (state == State.CONNECTED || state == State.PAIRING) return
+        set(State.OFFLINE, "Wi-Fi is off or not connected. PhoneDesk connects as soon as it is.")
+    }
+
+    /** A short, plain-language reason for the last failure, for the screen. */
+    fun friendlyError(): String? {
+        val e = lastError ?: return null
+        return when {
+            e.contains("Wi-Fi", ignoreCase = true) -> e
+            e.contains("timeout", ignoreCase = true) || e.contains("timed out", ignoreCase = true) ||
+                e.contains("Failed to connect", ignoreCase = true) || e.contains("refused", ignoreCase = true) ||
+                e.contains("unreachable", ignoreCase = true) || e.contains("No route", ignoreCase = true) ->
+                "Couldn't reach the PC. Is PhoneDesk open on it, and is it on the same Wi-Fi?"
+            else -> e
+        }
+    }
+
     private fun set(s: State, err: String? = null) {
         state = s
-        if (err != null) lastError = err
+        if (err != null) lastError = err else if (s == State.CONNECTED) lastError = null
         if (s != State.PAIRING) pairCode = null
         changed()
     }
@@ -66,14 +99,16 @@ object Link {
 
     /** Opens the connection. [hello] is sent first; the PC answers with welcome, pair or denied. */
     @Synchronized
-    fun connect(target: PcInfo, hello: JSONObject) {
+    fun connect(target: PcInfo, hello: JSONObject, network: Network? = null) {
         close()
         val gen = ++generation
         pc = target
         lastError = null
         set(State.CONNECTING)
         val req = Request.Builder().url("ws://${target.host}:${target.port}/link").build()
-        ws = client.newWebSocket(req, object : WebSocketListener() {
+        // Go out over Wi-Fi even when Android's default network is mobile data.
+        val http = if (network != null) client.newBuilder().socketFactory(network.socketFactory).build() else client
+        ws = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (gen != generation) return
                 webSocket.send(hello.toString())

@@ -3,6 +3,7 @@ package com.thomas.phonedesk
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
+import android.net.Network
 import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -18,16 +19,21 @@ object Discovery {
     const val PORT = 47823
     private const val ASK = "PHONEDESK_DISCOVER"
 
-    /** Blocking. Call from a background thread. */
-    fun find(ctx: Context, waitMs: Int = 2500): List<PcInfo> {
+    /**
+     * Blocking. Call from a background thread.
+     * Uses the Wi-Fi network even if Android's default is mobile data. If [want] is given, returns as soon as that PC answers.
+     */
+    fun find(ctx: Context, waitMs: Int = 2500, want: String? = null): List<PcInfo> {
         val found = LinkedHashMap<String, PcInfo>()
         var socket: DatagramSocket? = null
         try {
+            val wifi = Net.wifi(ctx)
             socket = DatagramSocket()
+            try { wifi?.bindSocket(socket) } catch (_: Exception) {}
             socket.broadcast = true
             socket.soTimeout = 400
             val data = ASK.toByteArray()
-            val targets = broadcastAddresses(ctx) + InetAddress.getByName("255.255.255.255")
+            val targets = broadcastAddresses(ctx, wifi) + InetAddress.getByName("255.255.255.255")
             val end = System.currentTimeMillis() + waitMs
             var nextSend = 0L
             val buf = ByteArray(2048)
@@ -45,6 +51,7 @@ object Discovery {
                     if (o.optString("t") != "phonedesk") continue
                     val pc = PcInfo(o.getString("pcId"), o.optString("pc", "PC"), p.address.hostAddress ?: continue, o.optInt("port", 7777))
                     found[pc.pcId] = pc
+                    if (want != null && pc.pcId == want) break
                 } catch (_: SocketTimeoutException) {
                 } catch (_: Exception) {}
             }
@@ -56,11 +63,11 @@ object Discovery {
     }
 
     /** Subnet broadcast address of the current network, e.g. 192.168.0.255. */
-    private fun broadcastAddresses(ctx: Context): List<InetAddress> {
+    private fun broadcastAddresses(ctx: Context, wifi: Network?): List<InetAddress> {
         val out = ArrayList<InetAddress>()
         try {
             val cm = ctx.getSystemService(ConnectivityManager::class.java)
-            val lp: LinkProperties = cm.getLinkProperties(cm.activeNetwork) ?: return out
+            val lp: LinkProperties = cm.getLinkProperties(wifi ?: cm.activeNetwork) ?: return out
             for (la in lp.linkAddresses) {
                 val a = la.address
                 if (a !is Inet4Address) continue

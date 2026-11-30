@@ -66,8 +66,8 @@ class Ui(private val ctx: Context) {
             background = rounded(if (on) (color(R.color.ok) and 0x00FFFFFF) or 0x22000000 else color(R.color.accent), 14)
         }
 
-    /** A square-ish feature tile: icon, title, one line of description. */
-    fun tile(iconRes: Int, title: String, sub: String, onClick: () -> Unit): LinearLayout = column().apply {
+    /** A feature tile: icon, optional status chip (green when [live], otherwise an action), title, one line of description. */
+    fun tile(iconRes: Int, title: String, sub: String, status: String? = null, live: Boolean = false, onClick: () -> Unit): LinearLayout = column().apply {
         setPadding(dp(16), dp(16), dp(16), dp(16))
         val bg = rounded(color(R.color.raise), 22)
         background = RippleDrawable(ColorStateList.valueOf(0x22000000), bg, null)
@@ -77,7 +77,11 @@ class Ui(private val ctx: Context) {
         val badge = android.widget.FrameLayout(ctx).apply { background = rounded(color(R.color.bg), 14) }
         badge.addView(android.widget.ImageView(ctx).apply { setImageResource(iconRes) },
             android.widget.FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
-        addView(badge, LinearLayout.LayoutParams(dp(44), dp(44)).apply { bottomMargin = dp(12) })
+        val top = row()
+        top.addView(badge, LinearLayout.LayoutParams(dp(44), dp(44)))
+        top.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+        if (status != null) top.addView(chip(status, live))
+        addView(top, lp(bottom = 12))
         addView(text(title, 15f, bold = true))
         addView(text(sub, 12.5f, colorId = R.color.muted))
     }

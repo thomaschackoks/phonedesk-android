@@ -28,7 +28,7 @@
 html { scroll-behavior: smooth; scroll-padding-top: 60px; }
 body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.47 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.011em; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { margin: 0; font-weight: 650; }
-h1 { font-size: clamp(56px, 9.4vw, 120px); line-height: 1; letter-spacing: -0.045em; }
+h1 { font-size: clamp(48px, 8.6vw, 112px); line-height: 1; letter-spacing: -0.045em; }
 h2 { font-size: clamp(40px, 6vw, 76px); line-height: 1.04; letter-spacing: -0.04em; }
 h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.025em; }
 p { margin: 0; }
@@ -41,7 +41,7 @@ b { color: var(--ink); font-weight: 600; }
 .lede { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.38; letter-spacing: -0.02em; font-weight: 500; color: var(--grey); max-width: 30em; margin: 24px auto 0; }
 
 /* local nav */
-.top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.96); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.top { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid transparent; transition: border-color .2s; }
 .top.scrolled { border-color: var(--soft); }
 .top .wrap { max-width: 1200px; display: flex; align-items: center; gap: 28px; height: 56px; }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 650; letter-spacing: -0.03em; color: var(--ink); }
@@ -142,6 +142,26 @@ b { color: var(--ink); font-weight: 600; }
 @keyframes tap { 40% { transform: scale(.82); } }
 .link-scene.flash .ui-photo { animation: flash .7s ease-out; }
 @keyframes flash { 40% { transform: scale(.95); opacity: .6; } }
+
+/* hero: equal-width calls to action and the selling points */
+.hero .ctas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 660px; margin: 40px auto 0; }
+.hero .ctas .btn { white-space: nowrap; }
+.hero .ctas .split-main { padding: 0 18px; }
+.hero .ctas .split { display: flex; width: 100%; }
+.hero .ctas .split-main { flex: 1; }
+.hero .ctas > .btn { width: 100%; }
+.usp { list-style: none; padding: 0; margin: 44px auto 0; display: flex; justify-content: center; gap: 16px 44px; flex-wrap: wrap; text-align: left; }
+.usp li { display: flex; gap: 12px; align-items: flex-start; }
+.usp svg { width: 26px; height: 26px; color: var(--cobalt); flex: none; margin-top: 1px; }
+.usp span { font-size: 14px; color: var(--grey); line-height: 1.4; }
+.usp b { display: block; font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.015em; }
+@media (max-width: 640px) {
+  .hero .ctas { grid-template-columns: 1fr; max-width: none; }
+  .hero .ctas .btn { height: 54px; }
+  .hero .app-icon { width: 56px; height: 56px; margin-bottom: 22px; }
+  .usp { flex-direction: column; align-items: stretch; gap: 0; margin-top: 36px; border-top: 1px solid var(--soft); }
+  .usp li { padding: 16px 4px; border-bottom: 1px solid var(--soft); }
+}
 
 /* hero video */
 .stage .video-panel { padding: 0; position: relative; aspect-ratio: 16 / 9; }
@@ -322,8 +342,8 @@ footer a { color: var(--grey); }
   <section class="hero">
     <div class="wrap">
       <img class="app-icon" src="img/icon.png" alt="">
-      <h1>Your phone.<br>On your PC.</h1>
-      <p class="lede">Pair your Android phone in a tap. See it sharp and smooth in a window on your PC, and control it the moment you move. <b>All over your own Wi-Fi.</b></p>
+      <h1>Any Android phone.<br>Live on your PC.</h1>
+      <p class="lede">Pair in one tap, then use your phone in a sharp, smooth window that responds the moment you move. Its sound, camera, files and notifications come along. <b>No cables, no account, no cost.</b></p>
       <div class="ctas">
         <div class="split" data-split>
           <a class="btn primary split-main" id="heroBtn" data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl" id="heroLabel">Download for Windows</span></a>
@@ -333,6 +353,11 @@ footer a { color: var(--grey); }
         <a class="btn outline" id="heroAlt" data-file="PhoneDesk.apk" href="#download">Get the Android app</a>
       </div>
       <p class="note" id="heroNote">Free. Windows 10 and 11, with a companion app for Android 10 or newer.</p>
+      <ul class="usp">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".12"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Any Android brand</b>iQOO, Xiaomi, OnePlus, Pixel and more</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".12"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Wireless</b>Over your own Wi-Fi</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".12"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Free and open source</b>Every line of code on GitHub</span></li>
+      </ul>
     </div>
     <div class="stage">
       <div class="panel video-panel">
@@ -407,9 +432,9 @@ footer a { color: var(--grey); }
       <h2>Simple by design.</h2>
       <img class="wide narrow" src="img/photos/link.webp" width="1113" height="627" alt="A phone and a monitor joined by a thin blue line of light, the PhoneDesk app open on both." loading="lazy" decoding="async">
       <div class="stats">
-        <div><div class="big">0</div><span class="unit">cables</span><p>It all runs over your own Wi-Fi.</p></div>
+        <div><div class="big">2</div><span class="unit">installs</span><p>One on the PC, one on the phone.</p></div>
         <div><div class="big">0</div><span class="unit">accounts</span><p>Nothing to sign up for.</p></div>
-        <div><div class="big">4</div><span class="unit">digits to pair</span><p>Match a number once. It reconnects by itself.</p></div>
+        <div><div class="big">4</div><span class="unit">digits to pair</span><p>Match a number once. After that it connects by itself.</p></div>
       </div>
     </div>
   </section>

@@ -453,13 +453,13 @@ handle('cast:signal', (id, data) => { remote.send(id, { t: 'signal', data }); re
 
 // Phone app pairing and info
 handle('link:approve', (id, ok) => link.approve(id, !!ok));
+// The phone downloads its app from GitHub (always current, and it works even when this PC's firewall or network blocks the phone).
+const APK_URL = 'https://github.com/thomaschackoks/phonedesk-android/releases/latest/download/PhoneDesk.apk';
 handle('link:info', async () => {
   const hosts = remote.hosts();
-  const apk = !!(remote.apkPath && fs.existsSync(remote.apkPath));
-  const apkUrl = hosts.length ? `http://${hosts[0]}:${remote.port}/phonedesk.apk` : null;
   return {
-    pc: require('os').hostname(), hosts, port: remote.port, apk, apkUrl,
-    apkQr: apk && apkUrl ? await QRCode.toDataURL(apkUrl, { margin: 1, width: 260, color: { dark: '#1C2023', light: '#FFFFFF' } }) : null,
+    pc: require('os').hostname(), hosts, port: remote.port, apk: true, apkUrl: APK_URL,
+    apkQr: await QRCode.toDataURL(APK_URL, { margin: 1, width: 260, color: { dark: '#1C2023', light: '#FFFFFF' } }),
     paired: Object.keys(link.data.phones).length
   };
 });

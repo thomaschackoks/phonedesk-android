@@ -76,6 +76,7 @@ app.whenReady().then(async () => {
   wireLink();
 
   createWindow();
+  setTimeout(() => require('./firewall').ensure(win).catch(e => console.warn('[firewall]', e.message)), 4000);
   tools.locate().then(st => send('tools:status', st));
 });
 

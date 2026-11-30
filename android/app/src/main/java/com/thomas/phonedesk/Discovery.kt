@@ -36,6 +36,7 @@ object Discovery {
             val targets = broadcastAddresses(ctx, wifi) + InetAddress.getByName("255.255.255.255")
             val end = System.currentTimeMillis() + waitMs
             var nextSend = 0L
+            var rounds = 0
             val buf = ByteArray(2048)
             while (System.currentTimeMillis() < end) {
                 if (System.currentTimeMillis() >= nextSend) {
@@ -43,6 +44,12 @@ object Discovery {
                         try { socket.send(DatagramPacket(data, data.size, t, PORT)) } catch (_: Exception) {}
                     }
                     nextSend = System.currentTimeMillis() + 800
+                    // Some routers drop broadcasts, so after the first try also ask each address on the subnet directly.
+                    if (++rounds == 2 && found.isEmpty()) {
+                        for (t in subnetHosts(ctx, wifi)) {
+                            try { socket.send(DatagramPacket(data, data.size, t, PORT)) } catch (_: Exception) {}
+                        }
+                    }
                 }
                 try {
                     val p = DatagramPacket(buf, buf.size)
@@ -60,6 +67,31 @@ object Discovery {
             try { socket?.close() } catch (_: Exception) {}
         }
         return found.values.toList()
+    }
+
+    /** Every other address in the phone's own /24 (or smaller) Wi-Fi subnet, at most 254. */
+    private fun subnetHosts(ctx: Context, wifi: Network?): List<InetAddress> {
+        val out = ArrayList<InetAddress>()
+        try {
+            val cm = ctx.getSystemService(ConnectivityManager::class.java)
+            val lp = cm.getLinkProperties(wifi ?: cm.activeNetwork) ?: return out
+            for (la in lp.linkAddresses) {
+                val a = la.address
+                if (a !is Inet4Address) continue
+                val ip = a.address
+                val prefix = maxOf(la.prefixLength, 24)
+                val me = ((ip[0].toInt() and 0xFF) shl 24) or ((ip[1].toInt() and 0xFF) shl 16) or ((ip[2].toInt() and 0xFF) shl 8) or (ip[3].toInt() and 0xFF)
+                val mask = -1 shl (32 - prefix)
+                val net = me and mask
+                val size = (1 shl (32 - prefix)) - 1
+                for (h in 1 until size) {
+                    val v = net or h
+                    if (v == me) continue
+                    out.add(InetAddress.getByAddress(byteArrayOf((v ushr 24).toByte(), (v ushr 16).toByte(), (v ushr 8).toByte(), v.toByte())))
+                }
+            }
+        } catch (_: Exception) {}
+        return out
     }
 
     /** Subnet broadcast address of the current network, e.g. 192.168.0.255. */

@@ -188,6 +188,7 @@ class MainActivity : Activity(), Link.Listener {
             statusBox.addView(r, ui.lp(bottom = 10))
             k += 2
         }
+        statusBox.addView(dropZone(), ui.lp(bottom = 4))
     }
 
     private fun renderPcs() {
@@ -346,6 +347,58 @@ class MainActivity : Activity(), Link.Listener {
     }
 
     // ---------- Files ----------
+    /** A drop area: drag files from another app (split screen or floating window) onto it, or tap to choose. */
+    private fun dropZone(): View {
+        val z = ui.column().apply {
+            gravity = Gravity.CENTER
+            setPadding(ui.dp(16), ui.dp(24), ui.dp(16), ui.dp(24))
+            isClickable = true
+            setOnClickListener { pickFiles() }
+        }
+        fun paint(hot: Boolean) {
+            z.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = ui.dp(22).toFloat()
+                setColor(if (hot) (ui.color(R.color.accent) and 0x00FFFFFF) or 0x22000000 else ui.color(R.color.surface))
+                setStroke(ui.dp(2), ui.color(if (hot) R.color.accent else R.color.muted), ui.dp(7).toFloat(), ui.dp(5).toFloat())
+            }
+        }
+        paint(false)
+        z.addView(ImageView(this).apply { setImageResource(R.drawable.ic_folder) }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
+        z.addView(ui.text("Drop files to send to the PC", 15f, bold = true).apply { gravity = Gravity.CENTER }, ui.lp(top = 8))
+        z.addView(ui.text("Drag them in from Files or Gallery in split screen, or tap to choose.", 12.5f, colorId = R.color.muted).apply { gravity = Gravity.CENTER }, ui.lp(top = 2))
+        z.setOnDragListener { _, ev ->
+            when (ev.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED -> true
+                android.view.DragEvent.ACTION_DRAG_ENTERED -> { paint(true); true }
+                android.view.DragEvent.ACTION_DRAG_EXITED, android.view.DragEvent.ACTION_DRAG_ENDED -> { paint(false); true }
+                android.view.DragEvent.ACTION_DROP -> {
+                    paint(false)
+                    val clip = ev.clipData
+                    if (clip != null) {
+                        try { requestDragAndDropPermissions(ev) } catch (_: Exception) {}
+                        val uris = ArrayList<Uri>()
+                        for (k in 0 until clip.itemCount) clip.getItemAt(k).uri?.let { uris.add(it) }
+                        sendUris(uris)
+                    }
+                    true
+                }
+                else -> true
+            }
+        }
+        return z
+    }
+
+    private fun sendUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        android.widget.Toast.makeText(this, "Sending ${uris.size} file(s)…", android.widget.Toast.LENGTH_SHORT).show()
+        Thread {
+            val sent = LinkService.sendFiles(this, uris)
+            runOnUiThread {
+                android.widget.Toast.makeText(this, "Sent $sent of ${uris.size} to ${Link.pc?.name ?: "your PC"}", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }.start()
+    }
+
     private fun pickFiles() {
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
@@ -366,14 +419,6 @@ class MainActivity : Activity(), Link.Listener {
             val single = data.data
             if (single != null) uris.add(single)
         }
-        if (uris.isEmpty()) return
-        val toast = android.widget.Toast.makeText(this, "Sending ${uris.size} file(s)…", android.widget.Toast.LENGTH_SHORT)
-        toast.show()
-        Thread {
-            val sent = LinkService.sendFiles(this, uris)
-            runOnUiThread {
-                android.widget.Toast.makeText(this, "Sent $sent of ${uris.size} to ${Link.pc?.name ?: "your PC"}", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }.start()
+        sendUris(uris)
     }
 }

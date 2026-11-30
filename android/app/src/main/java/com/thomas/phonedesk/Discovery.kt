@@ -23,11 +23,11 @@ object Discovery {
      * Blocking. Call from a background thread.
      * Uses the Wi-Fi network even if Android's default is mobile data. If [want] is given, returns as soon as that PC answers.
      */
-    fun find(ctx: Context, waitMs: Int = 2500, want: String? = null): List<PcInfo> {
+    fun find(ctx: Context, waitMs: Int = 2500, want: String? = null, bind: Boolean = true): List<PcInfo> {
         val found = LinkedHashMap<String, PcInfo>()
         var socket: DatagramSocket? = null
         try {
-            val wifi = Net.wifi(ctx)
+            val wifi = if (bind) Net.wifi(ctx) else null
             socket = DatagramSocket()
             try { wifi?.bindSocket(socket) } catch (_: Exception) {}
             socket.broadcast = true
@@ -66,6 +66,8 @@ object Discovery {
         } finally {
             try { socket?.close() } catch (_: Exception) {}
         }
+        // Some phones refuse to bind a search to the Wi-Fi network. Then search the ordinary way.
+        if (found.isEmpty() && bind) return find(ctx, waitMs, want, bind = false)
         return found.values.toList()
     }
 

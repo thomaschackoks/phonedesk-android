@@ -43,6 +43,8 @@ object Link {
     private val main = Handler(Looper.getMainLooper())
     private var ws: WebSocket? = null
     private var generation = 0
+    /** If connecting over the Wi-Fi network explicitly fails once, use the phone's normal route from then on. */
+    @Volatile private var bindFailed = false
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -107,7 +109,8 @@ object Link {
         set(State.CONNECTING)
         val req = Request.Builder().url("ws://${target.host}:${target.port}/link").build()
         // Go out over Wi-Fi even when Android's default network is mobile data.
-        val http = if (network != null) client.newBuilder().socketFactory(network.socketFactory).build() else client
+        val bound = network != null && !bindFailed
+        val http = if (bound) client.newBuilder().socketFactory(network.socketFactory).build() else client
         ws = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (gen != generation) return
@@ -152,6 +155,7 @@ object Link {
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (gen != generation) return
                 ws = null
+                if (bound && state == State.CONNECTING) bindFailed = true // next try uses the normal route
                 if (state != State.DENIED) set(State.OFFLINE, t.message ?: "Couldn't reach the PC")
                 handler?.onClosed()
             }

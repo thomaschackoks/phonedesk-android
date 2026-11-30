@@ -380,3 +380,13 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 /* While the drawer is open the whole window is clickable, so a click outside closes it. */
 body.sheet-open .bar { -webkit-app-region: no-drag; }
 .scrim { -webkit-app-region: no-drag; }
+
+/* Files received from the phone */
+.inbox { display: grid; gap: 8px; }
+.inbox-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; font-size: 13px; }
+.inbox-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 14px; background: var(--surface); font-size: 12.5px; cursor: grab; user-select: none; animation: up .2s ease-out; }
+.inbox-row.new { box-shadow: 0 0 0 2px var(--signal); }
+.inbox-row .nm { flex: 1; min-width: 0; }
+.inbox-row .nm b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inbox-row .nm small { color: var(--mut); }
+.inbox-row button { flex: none; }

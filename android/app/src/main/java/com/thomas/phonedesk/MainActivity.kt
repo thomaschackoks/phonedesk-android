@@ -394,7 +394,10 @@ class MainActivity : Activity(), Link.Listener {
         Thread {
             val sent = LinkService.sendFiles(this, uris)
             runOnUiThread {
-                android.widget.Toast.makeText(this, "Sent $sent of ${uris.size} to ${Link.pc?.name ?: "your PC"}", android.widget.Toast.LENGTH_SHORT).show()
+                val pc = Link.pc?.name ?: "your PC"
+                val msg = if (sent == uris.size) "Sent $sent to $pc. Find them in Downloads\\PhoneDesk on the PC."
+                          else "Sent $sent of ${uris.size} to $pc. Some files could not be sent."
+                android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
             }
         }.start()
     }

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, desktopCapturer, session, Notification, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, desktopCapturer, session, Notification, nativeTheme, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const QRCode = require('qrcode');
@@ -14,8 +14,11 @@ const { LinkHub } = require('./link');
 // Let the phone reach this PC directly on the LAN for screen casting.
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 
+if (process.platform === 'win32') app.setAppUserModelId('com.thomas.phonedesk');
 let win;
 let tools, devices, sessions, injector, remote, qrpair, browser, link;
+const receivedFiles = [];            // newest first, shown in the Files drawer
+const fileIcons = new Map();        // file -> icon used while dragging it out
 const linkMirror = new Map(); // phoneId -> { win, opts, videoSession, audioSession }
 let lastAutoReconnect = 0;
 let castSourceId = null;
@@ -257,7 +260,19 @@ function wireLink() {
     send('link:need', { id, what });
   });
   link.on('notif', (id, o) => notify(o.title || o.app, o.title ? `${o.app}: ${o.text}` : o.text));
-  link.on('file-received', (id, f) => notify(`Received from ${phoneName(id)}`, f.name, () => shell.showItemInFolder(f.file)));
+  // Files from the phone: tell the person, and keep a list they can open, reveal or drag out.
+  link.on('file-received', async (id, f) => {
+    let size = 0; try { size = fs.statSync(f.file).size; } catch (e) {}
+    try { fileIcons.set(f.file, await app.getFileIcon(f.file, { size: 'normal' })); } catch (e) {}
+    const item = { phone: phoneName(id), name: f.name, file: f.file, size, at: Date.now() };
+    receivedFiles.unshift(item); receivedFiles.length = Math.min(receivedFiles.length, 50);
+    send('files:received', item);
+    notify(`Received from ${item.phone}`, `${f.name} · saved in Downloads\\PhoneDesk`, () => shell.showItemInFolder(f.file));
+  });
+  link.on('file-failed', (id, f) => {
+    send('link:toast', { kind: 'err', text: `Couldn't save ${f.name}: ${f.error}` });
+    notify(`Couldn't save a file from ${phoneName(id)}`, `${f.name}: ${f.error}`);
+  });
 }
 
 app.on('window-all-closed', () => {
@@ -435,6 +450,16 @@ handle('link:info', async () => {
 handle('link:apkFolder', () => { const d = path.dirname(remote.apkPath); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); });
 
 // Mirror window → phone
+handle('files:received', () => receivedFiles.filter(f => { try { return fs.existsSync(f.file); } catch (e) { return false; } }));
+handle('files:reveal', (file) => { if (receivedFiles.some(f => f.file === file)) shell.showItemInFolder(file); return true; });
+handle('files:open', (file) => { if (receivedFiles.some(f => f.file === file)) return shell.openPath(file).then(() => true); return false; });
+handle('files:folder', () => { const d = link.downloadsDir; fs.mkdirSync(d, { recursive: true }); return shell.openPath(d).then(() => true); });
+// Dragging a received file out of the window onto the desktop, a folder or another app.
+ipcMain.on('files:drag', (e, file) => {
+  if (!receivedFiles.some(f => f.file === file)) return;
+  const icon = fileIcons.get(file) || nativeImage.createEmpty();
+  try { e.sender.startDrag({ file, icon }); } catch (err) { console.warn('[drag]', err.message); }
+});
 ipcMain.on('mirror:input', (e, id, msg) => { if (msg && typeof msg.t === 'string') link.send(id, msg); });
 ipcMain.on('mirror:keyframe', (e, id, src) => link.send(id, { t: 'keyframe', src: src || 'screen' }));
 handle('mirror:files', (id, files) => link.sendFiles(id, files));

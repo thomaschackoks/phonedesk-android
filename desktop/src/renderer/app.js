@@ -510,6 +510,33 @@
       } catch (e) { setRow(row, 'err', e.message); }
     }
   }
+  // ---------- Files from the phone ----------
+  const inbox = [];
+  const fmtSize = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function paintInbox(newFile) {
+    const box = $('#inboxList');
+    if (!inbox.length) return;
+    box.innerHTML = inbox.map((f, i) => `<div class="inbox-row ${f.file === newFile ? 'new' : ''}" draggable="true" data-i="${i}" data-tip="Drag to a folder or app">
+      <div class="nm"><b>${esc(f.name)}</b><small>${esc(f.phone)} · ${fmtSize(f.size)}</small></div>
+      <button class="round sm" data-act="open" data-tip="Open">${icon('check')}</button>
+      <button class="round sm" data-act="show" data-tip="Show in folder">${icon('folder')}</button></div>`).join('');
+  }
+  $('#inboxList').addEventListener('dragstart', (e) => {
+    const row = e.target.closest('.inbox-row'); if (!row) return;
+    e.preventDefault(); pd.send('files:drag', inbox[+row.dataset.i].file);
+  });
+  $('#inboxList').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const f = inbox[+b.closest('.inbox-row').dataset.i];
+    pd.call(b.dataset.act === 'open' ? 'files:open' : 'files:reveal', f.file).catch(() => {});
+  });
+  $('#openInbox').addEventListener('click', () => pd.call('files:folder').catch(() => {}));
+  pd.call('files:received').then(list => { inbox.push(...list); paintInbox(); }).catch(() => {});
+  pd.on('files:received', (f) => {
+    inbox.unshift(f); paintInbox(f.file);
+    toast(`Received ${f.name} from ${f.phone}. Open Files to find it.`);
+  });
+
   function logFile(name, state, tipText) {
     const el = document.createElement('div');
     el.innerHTML = `<span>${esc(name)}</span><b class="st"></b>`;

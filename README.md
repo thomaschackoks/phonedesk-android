@@ -38,7 +38,4 @@ npm install
 npm start
 ```
 
-**Before releasing publicly:** the Android signing key is in `android/app/phonedesk.keystore`, with its password in `android/app/build.gradle.kts`. That's convenient for personal use, but anyone with this repository could sign an app that installs as an update to yours. Before sharing the app widely:
-1. Create a new key.
-2. Store the key and its password as repository secrets.
-3. Remove both from the code.
+**Signing:** releases are signed with a private key kept in GitHub secrets (`NEW_KEYSTORE_B64`, `NEW_KEYSTORE_PASSWORD`), plus a key-rotation proof from the first key so existing installs can still update. The first key is public in `android/legacy-key/` and is only there for that proof (see its README). Until the two secrets are set, the build falls back to the public first key and prints a warning. See `android/sign-release.sh`.

@@ -16,6 +16,8 @@ jobs:
       # The Ubuntu runner already has Java 17 and the Android SDK.
       - name: Build APK
         working-directory: android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           exec > >(tee ../android-build.log) 2>&1
           export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
@@ -50,8 +52,8 @@ jobs:
         run: |
           exec > >(tee ../windows-build.log) 2>&1
           npm install --no-audit --no-fund
-          npx electron-builder --win nsis --x64 --publish never
-          npx electron-builder --win nsis --arm64 --publish never
+          npx electron-builder --win nsis --x64 --publish never --config.extraMetadata.version=1.2.${{ github.run_number }}
+          npx electron-builder --win nsis --arm64 --publish never --config.extraMetadata.version=1.2.${{ github.run_number }}
           ls dist
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "desktop/dist/PhoneDesk-Setup-*.exe" }

@@ -64,6 +64,10 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         /** Called when a permission changes, so the PC knows what this phone can do. */
         fun statusChanged(ctx: Context) { running?.sendStatus() }
 
+        /** This app's version, for example 1.2.27. The PC app shows the same kind of number. */
+        fun appVersion(ctx: Context): String =
+            try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?" } catch (_: Exception) { "?" }
+
         fun hello(ctx: Context): JSONObject {
             val p = Prefs(ctx)
             val name = Settings.Global.getString(ctx.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
@@ -71,7 +75,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
                 "hello",
                 "id" to p.deviceId, "name" to name, "maker" to Build.MANUFACTURER, "model" to Build.MODEL,
                 "android" to Build.VERSION.RELEASE, "sdk" to Build.VERSION.SDK_INT, "token" to p.token,
-                "app" to BuildConfigLite.VERSION
+                "app" to appVersion(ctx)
             )
         }
 

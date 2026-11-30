@@ -11,8 +11,10 @@ android {
         applicationId = "com.thomas.phonedesk"
         minSdk = 29          // Android 10: needed for screen-sound capture
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        // CI passes the build number, so every release is newer than the last and matches the PC app.
+        val build = System.getenv("BUILD_NUMBER")?.toIntOrNull()
+        versionCode = build ?: 2
+        versionName = if (build != null) "1.2.$build" else "1.1"
     }
 
     // Release APKs are built unsigned; android/sign-release.sh signs them (key lives in GitHub secrets, not in the repo).

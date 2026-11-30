@@ -25,6 +25,7 @@ class MainActivity : Activity(), Link.Listener {
     private lateinit var statusBox: LinearLayout
     private lateinit var pcsBox: LinearLayout
     private lateinit var permsBox: LinearLayout
+    private lateinit var versionNote: TextView
     private var found: List<PcInfo> = emptyList()
     private var searching = false
 
@@ -45,6 +46,8 @@ class MainActivity : Activity(), Link.Listener {
         col.addView(ui.text("Allow", 13f, bold = true, colorId = R.color.muted), ui.lp(top = 26, bottom = 8))
         permsBox = ui.column()
         col.addView(permsBox, ui.lp())
+        versionNote = ui.text("", 12.5f, colorId = R.color.muted)
+        col.addView(versionNote, ui.lp(top = 18))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(col) })
     }
 
@@ -66,7 +69,19 @@ class MainActivity : Activity(), Link.Listener {
     override fun onLinkChanged() { render() }
 
     // ---------- Screen ----------
+    private fun renderVersions() {
+        val mine = LinkService.appVersion(this)
+        val pcv = Link.pcVersion
+        versionNote.text = if (pcv == null) "Phone app $mine" else "Phone app $mine · PC app $pcv"
+        // Different builds can behave differently. Say so plainly.
+        if (pcv != null && pcv != mine && Link.isConnected) {
+            versionNote.text = "Phone app $mine, PC app $pcv. Install the latest version on both so they match."
+            versionNote.setTextColor(ui.color(R.color.accent))
+        } else versionNote.setTextColor(ui.color(R.color.muted))
+    }
+
     private fun render() {
+        renderVersions()
         renderStatus()
         renderPcs()
         renderPerms()

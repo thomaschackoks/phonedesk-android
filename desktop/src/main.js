@@ -72,7 +72,7 @@ app.whenReady().then(async () => {
   });
 
   // Phone app: always listening, so a paired phone can connect any time.
-  link = new LinkHub({ dataDir: app.getPath('userData'), downloadsDir: path.join(app.getPath('downloads'), 'PhoneDesk') });
+  link = new LinkHub({ version: app.getVersion(), dataDir: app.getPath('userData'), downloadsDir: path.join(app.getPath('downloads'), 'PhoneDesk') });
   remote.apkPath = findApk();
   remote.on('link-upgrade', (req, socket, head) => link.handleUpgrade(req, socket, head));
   remote.listen().then(() => link.startDiscovery(remote.port)).catch(e => console.warn('[link] server', e.message));
@@ -188,6 +188,11 @@ function notify(title, body, onClick) {
 
 function wireLink() {
   link.on('phones', () => send('link:phones'));
+  link.on('online', (id) => {
+    const p = link.list().find(x => x.id === id);
+    if (p && p.app && p.app !== app.getVersion())
+      send('link:toast', { kind: 'err', text: `${p.name || 'The phone'} has app ${p.app}, this PC has ${app.getVersion()}. Install the latest version on both.` });
+  });
   link.on('pair-request', (p) => {
     send('link:pair', p);
     if (win && !win.isFocused()) {

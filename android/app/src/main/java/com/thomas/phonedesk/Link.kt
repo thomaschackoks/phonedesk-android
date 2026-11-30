@@ -36,6 +36,8 @@ object Link {
     @Volatile var state: State = State.IDLE; private set
     @Volatile var pairCode: String? = null; private set
     @Volatile var pc: PcInfo? = null; private set
+    /** Version of the PC app, as the PC reported it. */
+    @Volatile var pcVersion: String? = null; private set
     @Volatile var lastError: String? = null; private set
 
     var handler: Handler2? = null
@@ -120,6 +122,7 @@ object Link {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 if (gen != generation) return
                 val o = try { JSONObject(text) } catch (e: Exception) { return }
+                if (o.has("ver")) pcVersion = o.optString("ver")
                 when (o.optString("t")) {
                     "welcome" -> {
                         pc = target.copy(name = o.optString("pc", target.name), pcId = o.optString("pcId", target.pcId))

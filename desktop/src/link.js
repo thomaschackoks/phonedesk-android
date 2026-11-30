@@ -15,7 +15,8 @@ const DISCOVERY_PORT = 47823;
 const FEATURES = new Set(['mirror', 'audio', 'camera', 'keys']);
 
 class LinkHub extends EventEmitter {
-  constructor({ dataDir, downloadsDir }) {
+  constructor({ dataDir, downloadsDir, version }) {
+    this.version = version || '';
     super();
     this.file = path.join(dataDir, 'link.json');
     this.downloadsDir = downloadsDir;
@@ -77,13 +78,13 @@ class LinkHub extends EventEmitter {
         hello.ip = ip;
         const known = this.knownPhone(phoneId);
         if (known && typeof hello.token === 'string' && hello.token && typeof known.token === 'string' && known.token && safeEqual(known.token, hello.token)) {
-          this.json(ws, { t: 'welcome', pc: this.pcName(), pcId: this.data.pcId });
+          this.json(ws, { t: 'welcome', pc: this.pcName(), pcId: this.data.pcId, ver: this.version });
           this.accept(phoneId, ws, hello);
         } else {
           const code = String(crypto.randomInt(0, 10000)).padStart(4, '0');
           const old = this.pending.get(phoneId); if (old && old.ws !== ws) try { old.ws.close(); } catch (e) {}
           this.pending.set(phoneId, { ws, hello, code });
-          this.json(ws, { t: 'pair', code });
+          this.json(ws, { t: 'pair', code, ver: this.version });
           this.emit('pair-request', { id: phoneId, name: hello.name || hello.model || 'Phone', model: hello.model, maker: hello.maker, code, ip });
         }
         return;
@@ -115,7 +116,7 @@ class LinkHub extends EventEmitter {
     const token = crypto.randomBytes(24).toString('hex');
     this.data.phones[phoneId] = { name: p.hello.name, maker: p.hello.maker, model: p.hello.model, token, pairedAt: Date.now() };
     this.save();
-    this.json(p.ws, { t: 'paired', token, pc: this.pcName(), pcId: this.data.pcId });
+    this.json(p.ws, { t: 'paired', token, pc: this.pcName(), pcId: this.data.pcId, ver: this.version });
     this.accept(phoneId, p.ws, p.hello);
     return true;
   }
@@ -281,7 +282,7 @@ class LinkHub extends EventEmitter {
     return [...this.online.entries()].map(([id, p]) => ({
       id, name: p.hello.name, maker: p.hello.maker, model: p.hello.model, android: p.hello.android, sdk: p.hello.sdk,
       battery: p.status.battery ?? null, charging: !!p.status.charging,
-      control: !!p.status.control, audio: !!p.status.audio, notif: !!p.status.notif, camera: !!p.status.camera, ip: p.hello.ip
+      app: p.hello.app, control: !!p.status.control, audio: !!p.status.audio, notif: !!p.status.notif, camera: !!p.status.camera, ip: p.hello.ip
     }));
   }
 

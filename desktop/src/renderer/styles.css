@@ -390,3 +390,22 @@ body.sheet-open .bar { -webkit-app-region: no-drag; }
 .inbox-row .nm b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inbox-row .nm small { color: var(--mut); }
 .inbox-row button { flex: none; }
+
+/* Phone storage browser */
+.files-send, .files-storage { display: flex; flex-direction: column; gap: 16px; }
+.files-send[hidden], .files-storage[hidden] { display: none; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 12.5px; }
+.crumbs button { padding: 5px 9px; border-radius: 12px; color: var(--mut); font-weight: 600; }
+.crumbs button:hover { background: var(--surface); color: var(--ink); }
+.crumbs button:last-child { color: var(--ink); }
+.crumbs span { color: var(--mut); }
+.storage-list { display: grid; gap: 4px; }
+.st-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 14px; background: var(--surface); font-size: 12.5px; }
+.st-row.dir { cursor: pointer; }
+.st-row.dir:hover { background: var(--line); }
+.st-row .ico { width: 20px; height: 20px; flex: none; color: var(--mut); display: grid; place-items: center; }
+.st-row .nm { flex: 1; min-width: 0; }
+.st-row .nm b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-row .nm small { color: var(--mut); }
+.storage-note { padding: 18px; border-radius: 18px; background: var(--surface); color: var(--mut); font-size: 13px; line-height: 1.45; }
+.storage-note b { color: var(--ink); }

@@ -50,6 +50,7 @@ class MainActivity : Activity(), Link.Listener {
 
     override fun onResume() {
         super.onResume()
+        Visible.count.incrementAndGet()
         Link.addListener(this)
         if (prefs.pc != null && LinkService.running == null) LinkService.start(this)
         render()
@@ -57,6 +58,7 @@ class MainActivity : Activity(), Link.Listener {
     }
 
     override fun onPause() {
+        Visible.count.decrementAndGet()
         Link.removeListener(this)
         super.onPause()
     }
@@ -303,6 +305,11 @@ class MainActivity : Activity(), Link.Listener {
         permRow("Camera on PC", "Use the phone's camera from the PC.", cam) {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_PERMS)
         }
+        permRow("Phone storage on PC", "Browse and copy this phone's files from the PC.", Storage.allowed()) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+            } catch (_: Exception) { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+        }
         permRow("Notifications on PC", "See this phone's notifications on the PC.", notif) {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
@@ -365,7 +372,7 @@ class MainActivity : Activity(), Link.Listener {
         paint(false)
         z.addView(ImageView(this).apply { setImageResource(R.drawable.ic_folder) }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
         z.addView(ui.text("Drop files to send to the PC", 15f, bold = true).apply { gravity = Gravity.CENTER }, ui.lp(top = 8))
-        z.addView(ui.text("Drag them in from Files or Gallery in split screen, or tap to choose.", 12.5f, colorId = R.color.muted).apply { gravity = Gravity.CENTER }, ui.lp(top = 2))
+        z.addView(ui.text("Drag files in using split screen, tap to choose, or use Share > PhoneDesk in any app.", 12.5f, colorId = R.color.muted).apply { gravity = Gravity.CENTER }, ui.lp(top = 2))
         z.setOnDragListener { _, ev ->
             when (ev.action) {
                 android.view.DragEvent.ACTION_DRAG_STARTED -> true

@@ -24,6 +24,10 @@ import org.json.JSONObject
 class RemoteActivity : Activity() {
     companion object {
         const val EXTRA_VIEW = "view" // "pad", "keys" or "screen"
+        const val EXTRA_PORT = "port"
+        const val EXTRA_TOKEN = "token"
+        /** True while this screen exists, so a second one isn't opened on top of it. */
+        @Volatile var isOpen = false
         @Volatile var waiting: ((JSONObject) -> Unit)? = null
     }
 
@@ -34,6 +38,7 @@ class RemoteActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        RemoteActivity.isOpen = true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val ui = Ui(this)
         val root = FrameLayout(this)
@@ -57,6 +62,9 @@ class RemoteActivity : Activity() {
 
         val view = intent.getStringExtra(EXTRA_VIEW) ?: "pad"
         if (!Link.isConnected) { showStatus("Your PC isn't connected. Open PhoneDesk on the PC first."); return }
+        val port = intent.getIntExtra(EXTRA_PORT, 0)
+        val token = intent.getStringExtra(EXTRA_TOKEN)
+        if (port > 0 && !token.isNullOrEmpty()) { open(JSONObject().put("port", port).put("token", token), view); return }
         waiting = { o -> main.post { open(o, view) } }
         Link.send(Link.msg("remote-open", "view" to view))
         main.postDelayed({ if (waiting != null) showStatus("Your PC didn't answer. Update PhoneDesk on the PC and try again.") }, 6000)
@@ -75,7 +83,12 @@ class RemoteActivity : Activity() {
         status.visibility = android.view.View.VISIBLE
     }
 
+    override fun onResume() { super.onResume(); Visible.count.incrementAndGet() }
+
+    override fun onPause() { Visible.count.decrementAndGet(); super.onPause() }
+
     override fun onDestroy() {
+        RemoteActivity.isOpen = false
         waiting = null
         web.destroy()
         super.onDestroy()

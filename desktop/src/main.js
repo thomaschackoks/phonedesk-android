@@ -261,13 +261,22 @@ function wireLink() {
   });
   link.on('notif', (id, o) => notify(o.title || o.app, o.title ? `${o.app}: ${o.text}` : o.text));
   // Files from the phone: tell the person, and keep a list they can open, reveal or drag out.
+  let batch = [], batchT = null;
   link.on('file-received', async (id, f) => {
     let size = 0; try { size = fs.statSync(f.file).size; } catch (e) {}
     try { fileIcons.set(f.file, await app.getFileIcon(f.file, { size: 'normal' })); } catch (e) {}
     const item = { phone: phoneName(id), name: f.name, file: f.file, size, at: Date.now() };
     receivedFiles.unshift(item); receivedFiles.length = Math.min(receivedFiles.length, 50);
     send('files:received', item);
-    notify(`Received from ${item.phone}`, `${f.name} · saved in Downloads\\PhoneDesk`, () => shell.showItemInFolder(f.file));
+    // One notification for a whole batch of files. Clicking it opens the folder.
+    batch.push(item);
+    clearTimeout(batchT);
+    batchT = setTimeout(() => {
+      const list = batch; batch = [];
+      const names = list.length === 1 ? list[0].name : list.slice(0, 3).map(x => x.name).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
+      notify(list.length === 1 ? `Received a file from ${list[0].phone}` : `Received ${list.length} files from ${list[0].phone}`,
+        `${names}\nClick to open the folder.`, () => shell.openPath(link.downloadsDir));
+    }, 1200);
   });
   link.on('file-failed', (id, f) => {
     send('link:toast', { kind: 'err', text: `Couldn't save ${f.name}: ${f.error}` });
@@ -432,7 +441,14 @@ handle('cast:sources', async () => {
   return sources.slice(0, 16).map(s => ({ id: s.id, name: s.name, thumb: s.thumbnail.toDataURL(), screen: s.id.startsWith('screen') }));
 });
 handle('cast:select', (id) => { castSourceId = id; return true; });
-handle('cast:state', (on) => { remote.setCast(!!on); return remote.viewers(); });
+handle('cast:state', (on) => {
+  remote.setCast(!!on);
+  if (on) {
+    // Open the screen view on every connected phone, so the person doesn't have to find the tab.
+    remote.start().then(info => { for (const p of link.list()) link.send(p.id, { t: 'open-screen', port: info.port, token: info.token, view: 'screen' }); }).catch(() => {});
+  }
+  return remote.viewers();
+});
 handle('cast:signal', (id, data) => { remote.send(id, { t: 'signal', data }); return true; });
 
 // Phone app pairing and info
@@ -450,6 +466,22 @@ handle('link:info', async () => {
 handle('link:apkFolder', () => { const d = path.dirname(remote.apkPath); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); });
 
 // Mirror window → phone
+// Phone storage on the PC: browse the phone's files and copy them over the Wi-Fi link.
+const storagePhone = () => { const id = link.firstOnline(); if (!id) throw new Error('No phone connected. Connect the phone app first.'); return id; };
+handle('storage:list', async (rel) => {
+  try { return { name: phoneName(storagePhone()), ...(await link.fsList(storagePhone(), rel)) }; }
+  catch (e) { if (e.code === 'access') return { denied: true }; throw e; }
+});
+handle('storage:get', async (rel, mode) => {
+  const id = storagePhone();
+  const name = path.basename(String(rel)).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') || 'file';
+  const dest = mode === 'open'
+    ? path.join(app.getPath('temp'), 'PhoneDesk', Date.now() + '-' + name)
+    : path.join(link.downloadsDir, 'Phone storage', name);
+  const file = await link.fsGet(id, rel, dest);
+  if (mode === 'open') await shell.openPath(file); else shell.showItemInFolder(file);
+  return file;
+});
 handle('files:received', () => receivedFiles.filter(f => { try { return fs.existsSync(f.file); } catch (e) { return false; } }));
 handle('files:reveal', (file) => { if (receivedFiles.some(f => f.file === file)) shell.showItemInFolder(file); return true; });
 handle('files:open', (file) => { if (receivedFiles.some(f => f.file === file)) return shell.openPath(file).then(() => true); return false; });

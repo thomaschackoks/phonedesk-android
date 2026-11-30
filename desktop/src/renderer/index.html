@@ -207,6 +207,11 @@
   </div>
 
   <div class="pane" data-pane="files">
+    <div class="seg full" id="filesTabs">
+      <button data-v="send" class="on" data-tip="Send files and see what arrived"><i data-i="file"></i></button>
+      <button data-v="storage" data-tip="Browse the phone's storage"><i data-i="phone"></i></button>
+    </div>
+    <div class="files-send">
     <div class="drop" id="drop">
       <div class="drop-art" data-scene="files"></div>
       <div class="row">
@@ -220,6 +225,11 @@
       <div id="inboxList"><p class="hint">Files you send from the phone app land here. Drag them out to any folder or app.</p></div>
     </div>
     <div class="file-log" id="fileLog"></div>
+    </div>
+    <div class="files-storage" id="storageView" hidden>
+      <div class="crumbs" id="crumbs"></div>
+      <div id="storageList" class="storage-list"></div>
+    </div>
   </div>
 
   <div class="pane" data-pane="settings">

@@ -110,6 +110,29 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             return sent
         }
 
+        /** Send one file from the phone's storage to the PC, as the answer to its request number [req]. Blocking. */
+        fun sendFile(file: java.io.File, req: Int) {
+            try {
+                val id = nextTransfer.incrementAndGet()
+                Link.send(Link.msg("file-begin", "id" to id, "name" to file.name, "size" to file.length(), "req" to req))
+                file.inputStream().use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        while (Link.queued() > 2_000_000 && Link.isConnected) Thread.sleep(15)
+                        if (!Link.isConnected) return
+                        val out = ByteBuffer.allocate(5 + n).order(ByteOrder.BIG_ENDIAN)
+                        out.put(3.toByte()); out.putInt(id); out.put(buf, 0, n)
+                        Link.sendBinary(out.array())
+                    }
+                }
+                Link.send(Link.msg("file-end", "id" to id))
+            } catch (_: Exception) {
+                Link.send(Link.msg("fs-error", "req" to req, "error" to "That file can't be read."))
+            }
+        }
+
         private val nextTransfer = AtomicInteger(1000)
     }
 
@@ -316,6 +339,9 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             "camera-start" -> main.post { askCamera(o) }
             "camera-stop" -> main.post { stopCamera(); Link.send(Link.msg("camera", "state" to "stopped")) }
             "remote" -> RemoteActivity.waiting?.invoke(o)
+            "open-screen" -> main.post { openScreen(o) }
+            "fs-list" -> Storage.list(o)
+            "fs-get" -> Storage.get(o)
             "tap" -> ctl?.tap(o.optDouble("x"), o.optDouble("y")) ?: needControl()
             "long" -> ctl?.longPress(o.optDouble("x"), o.optDouble("y")) ?: needControl()
             "swipe" -> ctl?.swipe(o.optDouble("x1"), o.optDouble("y1"), o.optDouble("x2"), o.optDouble("y2"), o.optLong("ms", 300)) ?: needControl()
@@ -330,6 +356,29 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             "file-end" -> fileEnd(o.optInt("id"))
             "forget" -> { prefs.token = null; prefs.pc = null; userClosed = true; Link.close(); stopSelf() }
         }
+    }
+
+    /** The PC started casting: open the PC-screen view straight away (or offer it in a notification if the app isn't open). */
+    private fun openScreen(o: JSONObject) {
+        if (RemoteActivity.isOpen) return
+        val i = Intent(this, RemoteActivity::class.java)
+            .putExtra(RemoteActivity.EXTRA_VIEW, "screen")
+            .putExtra(RemoteActivity.EXTRA_PORT, o.optInt("port", 7777))
+            .putExtra(RemoteActivity.EXTRA_TOKEN, o.optString("token"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Visible.count.get() > 0) {
+            try { startActivity(i); return } catch (_: Exception) {}
+        }
+        // Android doesn't let a background app open a screen by itself, so show a tap-to-watch notification.
+        val pi = PendingIntent.getActivity(this, 5, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(this, CHANNEL_ALERT)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle("${Link.pc?.name ?: "Your PC"} is casting")
+            .setContentText("Tap to watch")
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(2005, n)
     }
 
     private fun needControl() {
@@ -556,3 +605,6 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
 
 /** App version without relying on generated BuildConfig. */
 object BuildConfigLite { const val VERSION = "1.1" }
+
+/** How many of the app's screens are in front right now. */
+object Visible { val count = AtomicInteger() }

@@ -510,6 +510,53 @@
       } catch (e) { setRow(row, 'err', e.message); }
     }
   }
+  // ---------- Phone storage ----------
+  let stPath = '', stLoaded = false;
+  $$('#filesTabs button').forEach(b => b.addEventListener('click', () => {
+    $$('#filesTabs button').forEach(x => x.classList.toggle('on', x === b));
+    const storage = b.dataset.v === 'storage';
+    $('.files-send').hidden = storage; $('#storageView').hidden = !storage;
+    if (storage) loadStorage(stLoaded ? stPath : '');
+  }));
+  async function loadStorage(p) {
+    const box = $('#storageList');
+    box.innerHTML = '<p class="hint">Opening…</p>';
+    try {
+      const r = await pd.call('storage:list', p);
+      if (r.denied) {
+        $('#crumbs').innerHTML = '';
+        box.innerHTML = '<div class="storage-note"><b>Allow it on the phone first.</b><br>Open PhoneDesk on the phone, then under Allow turn on <b>Phone storage on PC</b>. Come back here and try again.</div>';
+        return;
+      }
+      stPath = r.path || ''; stLoaded = true;
+      paintCrumbs(r.name);
+      box.innerHTML = (r.entries || []).length ? r.entries.map((e, i) => `<div class="st-row ${e.d ? 'dir' : ''}" data-i="${i}">
+        <span class="ico">${icon(e.d ? 'folder' : 'file')}</span>
+        <div class="nm"><b>${esc(e.n)}</b><small>${e.d ? 'Folder' : fmtSize(e.s)}</small></div>
+        ${e.d ? '' : `<button class="round sm" data-act="open" data-tip="Open on this PC">${icon('check')}</button><button class="round sm" data-act="save" data-tip="Copy to Downloads\\PhoneDesk">${icon('download')}</button>`}</div>`).join('') : '<p class="hint">This folder is empty.</p>';
+      box._entries = r.entries || [];
+    } catch (e) {
+      $('#crumbs').innerHTML = '';
+      box.innerHTML = `<div class="storage-note">${esc(e.message)}</div>`;
+    }
+  }
+  function paintCrumbs(phone) {
+    const parts = stPath ? stPath.split('/') : [];
+    let acc = '';
+    $('#crumbs').innerHTML = `<button data-p="">${esc(phone || 'Phone')}</button>` + parts.map(x => { acc += (acc ? '/' : '') + x; return `<span>/</span><button data-p="${esc(acc)}">${esc(x)}</button>`; }).join('');
+  }
+  $('#crumbs').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (b) loadStorage(b.dataset.p); });
+  $('#storageList').addEventListener('click', async (e) => {
+    const row = e.target.closest('.st-row'); if (!row) return;
+    const ent = $('#storageList')._entries[+row.dataset.i];
+    const rel = (stPath ? stPath + '/' : '') + ent.n;
+    const act = e.target.closest('button[data-act]');
+    if (!act) { if (ent.d) loadStorage(rel); return; }
+    toast(act.dataset.act === 'open' ? `Opening ${ent.n}…` : `Copying ${ent.n}…`);
+    try { await pd.call('storage:get', rel, act.dataset.act); if (act.dataset.act === 'save') toast('Copied. Showing it in the folder.'); }
+    catch (err) { toast(err.message, 'err'); }
+  });
+
   // ---------- Files from the phone ----------
   const inbox = [];
   const fmtSize = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';

@@ -23,6 +23,8 @@ class LinkHub extends EventEmitter {
     try { Object.assign(this.data, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch (e) { this.save(); }
     this.online = new Map();   // phoneId -> { ws, hello, status }
     this.pending = new Map();  // phoneId -> { ws, hello, code }
+    this.fsPending = new Map(); // request id -> { resolve, reject, timer, dest? } for the phone-storage browser
+    this.fsSeq = 0;
     this.incoming = new Map(); // `${phoneId}:${transferId}` -> { stream, name, file }
     this.nextTransfer = 1;
     this.port = 0;
@@ -159,6 +161,8 @@ class LinkHub extends EventEmitter {
       case 'file-begin': this.fileBegin(phoneId, o); break;
       case 'file-end': this.fileEnd(phoneId, o); break;
       case 'file-saved': this.emit('file-saved', phoneId, o); break;
+      case 'fs-list': this.fsDone(o.id, o.error ? new Error(o.error) : null, o); break;
+      case 'fs-error': this.fsDone(o.req, new Error(String(o.error || 'Failed')), null); break;
       case 'unpair': delete this.data.phones[phoneId]; this.save(); break;
       case 'pong': break;
     }
@@ -181,20 +185,28 @@ class LinkHub extends EventEmitter {
 
   // ---------- Files: phone → PC (Downloads\PhoneDesk) ----------
   fileBegin(phoneId, o) {
-    fs.mkdirSync(this.downloadsDir, { recursive: true });
-    const name = safeName(o.name || 'file');
-    let file = path.join(this.downloadsDir, name);
-    const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
-    for (let i = 2; fs.existsSync(file); i++) file = path.join(this.downloadsDir, `${base} (${i})${ext}`);
+    // A file we asked for from the phone's storage goes where the person chose; anything else goes to Downloads\PhoneDesk.
+    const asked = Number.isInteger(o.req) ? this.fsPending.get(o.req) : null;
+    let file;
+    if (asked && asked.dest) {
+      file = asked.dest;
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+    } else {
+      fs.mkdirSync(this.downloadsDir, { recursive: true });
+      const name = safeName(o.name || 'file');
+      file = path.join(this.downloadsDir, name);
+      const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
+      for (let i = 2; fs.existsSync(file); i++) file = path.join(this.downloadsDir, `${base} (${i})${ext}`);
+    }
     const key = `${phoneId}:${o.id}`;
     const stream = fs.createWriteStream(file);
     // Disk full, file locked, access denied: drop this transfer instead of crashing the app.
     stream.on('error', (e) => {
       console.warn('[link] file', e.message);
       this.incoming.delete(key);
-      this.emit('file-failed', phoneId, { name: path.basename(file), error: e.message });
+      if (asked) this.fsDone(o.req, e, null); else this.emit('file-failed', phoneId, { name: path.basename(file), error: e.message });
     });
-    this.incoming.set(key, { stream, name: path.basename(file), file });
+    this.incoming.set(key, { stream, name: path.basename(file), file, req: asked ? o.req : null });
   }
 
   fileEnd(phoneId, o) {
@@ -202,12 +214,37 @@ class LinkHub extends EventEmitter {
     const t = this.incoming.get(key);
     if (!t) return;
     this.incoming.delete(key);
-    t.stream.end(() => this.emit('file-received', phoneId, { name: t.name, file: t.file }));
+    t.stream.end(() => { if (t.req != null) this.fsDone(t.req, null, { file: t.file }); else this.emit('file-received', phoneId, { name: t.name, file: t.file }); });
   }
 
   closeIncoming(phoneId) {
     for (const [k, t] of this.incoming) if (k.startsWith(phoneId + ':')) { try { t.stream.end(); } catch (e) {} this.incoming.delete(k); }
   }
+
+  // ---------- Browsing the phone's storage ----------
+  firstOnline() { for (const id of this.online.keys()) return id; return null; }
+
+  fsAsk(phoneId, msg, ms, dest) {
+    return new Promise((resolve, reject) => {
+      if (!this.online.has(phoneId)) return reject(new Error('Phone not connected'));
+      const id = ++this.fsSeq;
+      const timer = setTimeout(() => this.fsDone(id, new Error('The phone did not answer'), null), ms);
+      this.fsPending.set(id, { resolve, reject, timer, dest });
+      this.send(phoneId, Object.assign({ id }, msg));
+    });
+  }
+
+  fsDone(id, err, data) {
+    const p = this.fsPending.get(id);
+    if (!p) return;
+    this.fsPending.delete(id);
+    clearTimeout(p.timer);
+    if (err) { err.code = data && data.error; p.reject(err); } else p.resolve(data);
+  }
+
+  fsList(phoneId, rel) { return this.fsAsk(phoneId, { t: 'fs-list', path: String(rel || '') }, 15000); }
+
+  fsGet(phoneId, rel, dest) { return this.fsAsk(phoneId, { t: 'fs-get', path: String(rel) }, 30 * 60 * 1000, dest).then(r => r.file); }
 
   // ---------- Files: PC → phone (Download/PhoneDesk on the phone) ----------
   async sendFiles(phoneId, files, onProgress = () => {}) {

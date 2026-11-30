@@ -23,7 +23,12 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
           chmod +x gradlew
           ./gradlew assembleRelease --console=plain --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../PhoneDesk.apk
+      # Signing is a separate step so only it can see the private key.
+      - name: Sign APK
+        env:
+          NEW_KEYSTORE_B64: ${{ secrets.NEW_KEYSTORE_B64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.NEW_KEYSTORE_PASSWORD }}
+        run: bash android/sign-release.sh android/app/build/outputs/apk/release/app-release-unsigned.apk PhoneDesk.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: PhoneDesk.apk }
       - uses: actions/upload-artifact@v4

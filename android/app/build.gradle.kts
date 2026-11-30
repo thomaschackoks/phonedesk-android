@@ -15,22 +15,10 @@ android {
         versionName = "1.1"
     }
 
-    // A fixed key, so each new APK installs over the previous one.
-    signingConfigs {
-        create("phonedesk") {
-            storeFile = file("phonedesk.keystore")
-            storePassword = "phonedesk"
-            keyAlias = "phonedesk"
-            keyPassword = "phonedesk"
-        }
-    }
+    // Release APKs are built unsigned; android/sign-release.sh signs them (key lives in GitHub secrets, not in the repo).
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("phonedesk")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("phonedesk")
         }
     }
     compileOptions {

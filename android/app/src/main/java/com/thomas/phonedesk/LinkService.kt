@@ -323,6 +323,8 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             "key" -> if (ctl != null) ctl.key(o.optString("k")) else needControl()
             "text" -> ctl?.type(o.optString("s")) ?: needControl()
             "backspace" -> ctl?.backspace() ?: needControl()
+            "delete" -> ctl?.deleteForward() ?: needControl()
+            "cursor" -> ctl?.move(o.optString("d")) ?: needControl()
             "enter" -> ctl?.enter() ?: needControl()
             "file-begin" -> fileBegin(o.optInt("id"), o.optString("name", "file"))
             "file-end" -> fileEnd(o.optInt("id"))

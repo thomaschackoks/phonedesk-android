@@ -307,17 +307,19 @@
     $('#sheetTitle').textContent = title; $('#sheetDesc').textContent = desc;
     $$('.pane', sheet).forEach(p => p.classList.toggle('active', p.dataset.pane === name));
     sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
-    $('#scrim').hidden = false;
+    $('#scrim').hidden = false; document.body.classList.add('sheet-open');
     if (name === 'apps') loadApps();
     if (name === 'remote') ensureRemote();
     if (name === 'cast') { loadSources(); ensureRemote(); }
     setTimeout(() => $('#sheetClose').focus(), 50);
   }
   function closeSheet() {
-    $('#sheet').classList.remove('open'); $('#sheet').setAttribute('aria-hidden', 'true'); $('#scrim').hidden = true; S.sheet = null;
+    $('#sheet').classList.remove('open'); $('#sheet').setAttribute('aria-hidden', 'true'); $('#scrim').hidden = true; document.body.classList.remove('sheet-open'); S.sheet = null;
   }
   $('#sheetClose').addEventListener('click', closeSheet);
   $('#scrim').addEventListener('click', closeSheet);
+  // Belt and braces: any press outside the drawer closes it (the top bar is a drag area that swallows clicks).
+  document.addEventListener('pointerdown', (e) => { if (S.sheet && !e.target.closest('#sheet, .modal, .tile, #settingsBtn')) closeSheet(); }, true);
   $('#settingsBtn').addEventListener('click', () => openSheet('settings'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); $('#deviceMenu').hidden = true; } });
 
@@ -403,6 +405,8 @@
   segInit('castFps', 'fps', () => { if (S.cast.on) { stopCast(); startCast(); } });
   $('#castAudio').addEventListener('click', () => { S.cast.audio = !S.cast.audio; $('#castAudio').classList.toggle('on', S.cast.audio); });
   $('#castToggle').addEventListener('click', () => S.cast.on ? stopCast() : startCast());
+  $('#castStart').addEventListener('click', () => S.cast.on ? stopCast() : startCast());
+  function paintCastBtn() { $('#castStart').innerHTML = icon(S.cast.on ? 'stop' : 'cast') + '<span>' + (S.cast.on ? 'Stop casting' : 'Start casting') + '</span>'; }
 
   async function startCast() {
     if (!await ensureRemote()) return;
@@ -415,7 +419,7 @@
       S.cast.stream = stream; S.cast.on = true;
       const pv = $('#castPreview'); pv.srcObject = stream; pv.play().catch(() => {});
       $('.preview').classList.add('on'); $('#castLive').hidden = false;
-      $('#castToggle').innerHTML = icon('stop'); $('#castToggle').dataset.tip = 'Stop casting';
+      $('#castToggle').innerHTML = icon('stop'); $('#castToggle').dataset.tip = 'Stop casting'; paintCastBtn();
       const viewers = await pd.call('cast:state', true);
       viewers.forEach(offer); paintLive();
       toast(viewers.length ? 'Casting to your phone' : 'Casting. On the phone, open the screen tab.');
@@ -429,7 +433,7 @@
     if (S.cast.stream) S.cast.stream.getTracks().forEach(t => t.stop());
     S.cast.stream = null; $('#castPreview').srcObject = null;
     $('.preview').classList.remove('on'); $('#castLive').hidden = true;
-    $('#castToggle').innerHTML = icon('cast'); $('#castToggle').dataset.tip = 'Start casting';
+    $('#castToggle').innerHTML = icon('cast'); $('#castToggle').dataset.tip = 'Start casting'; paintCastBtn();
     if (was) pd.call('cast:state', false).catch(() => {});
     paintLive();
   }

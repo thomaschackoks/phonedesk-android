@@ -186,6 +186,7 @@
       if (k) { e.preventDefault(); send({ t: 'key', k }); }
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); flushText(); send({ t: 'cursor', d: 'all' }); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
       e.preventDefault();
       navigator.clipboard.readText().then(t => { if (t) { flushText(); send({ t: 'text', s: t.slice(0, 5000) }); } }).catch(() => {});
@@ -194,7 +195,12 @@
     if (e.ctrlKey || e.metaKey) return;
     if (e.key === 'Backspace') { e.preventDefault(); flushText(); send({ t: 'backspace' }); return; }
     if (e.key === 'Enter') { e.preventDefault(); flushText(); send({ t: 'enter' }); return; }
+    const nav = { ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end' }[e.key];
+    if (nav) { e.preventDefault(); flushText(); send({ t: 'cursor', d: nav }); return; }
+    if (e.key === 'Delete') { e.preventDefault(); flushText(); send({ t: 'delete' }); return; }
+    if (e.key === 'Tab') { e.preventDefault(); textBuf += '\t'; clearTimeout(textT); textT = setTimeout(flushText, 40); return; }
     if (e.key === 'Escape') { e.preventDefault(); send({ t: 'key', k: 'back' }); return; }
+    if (e.isComposing || e.key === 'Dead') return;
     if (e.key.length === 1) {
       e.preventDefault();
       textBuf += e.key;

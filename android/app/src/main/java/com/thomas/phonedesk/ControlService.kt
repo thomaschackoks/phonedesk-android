@@ -138,43 +138,79 @@ class ControlService : AccessibilityService() {
     private fun currentText(n: AccessibilityNodeInfo): String =
         if (n.isShowingHintText) "" else (n.text?.toString() ?: "")
 
-    private fun setText(n: AccessibilityNodeInfo, text: String, cursor: Int) {
+    // Android reports a field's text a moment after we change it. When keys arrive quickly, reading the field
+    // again would give the old text and lose characters, so for a short while we trust what we last wrote.
+    private var lastText: String? = null
+    private var lastCursor = 0
+    private var lastAt = 0L
+    private var lastField = ""
+
+    private fun fieldId(n: AccessibilityNodeInfo): String = "${n.windowId}|${n.viewIdResourceName}|${n.className}|${n.hintText}"
+
+    private class Edit(val text: String, val from: Int, val to: Int)
+
+    private fun readEdit(n: AccessibilityNodeInfo): Edit {
+        try { n.refresh() } catch (_: Exception) {}
+        val id = fieldId(n)
+        if (lastText != null && id == lastField && SystemClock.uptimeMillis() - lastAt < 900) {
+            return Edit(lastText!!, lastCursor, lastCursor)
+        }
+        val cur = currentText(n)
+        var a = n.textSelectionStart
+        var b = n.textSelectionEnd
+        if (a < 0 || a > cur.length) a = cur.length
+        if (b < 0 || b > cur.length) b = cur.length
+        return Edit(cur, min(a, b), max(a, b))
+    }
+
+    private fun setText(n: AccessibilityNodeInfo, text: String, cursor: Int, to: Int = cursor) {
         val args = Bundle()
         args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
         val sel = Bundle()
         sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
-        sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
+        sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, to)
         n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, sel)
+        lastText = text; lastCursor = cursor; lastAt = SystemClock.uptimeMillis(); lastField = fieldId(n)
     }
 
     fun type(s: String) {
         val n = focusedField() ?: return
-        val cur = currentText(n)
-        var a = n.textSelectionStart
-        var b = n.textSelectionEnd
-        if (a < 0 || a > cur.length) a = cur.length
-        if (b < 0 || b > cur.length) b = cur.length
-        val from = min(a, b)
-        val to = max(a, b)
-        setText(n, cur.substring(0, from) + s + cur.substring(to), from + s.length)
+        val e = readEdit(n)
+        setText(n, e.text.substring(0, e.from) + s + e.text.substring(e.to), e.from + s.length)
     }
 
     fun backspace() {
         val n = focusedField() ?: return
-        val cur = currentText(n)
-        var a = n.textSelectionStart
-        var b = n.textSelectionEnd
-        if (a < 0 || a > cur.length) a = cur.length
-        if (b < 0 || b > cur.length) b = cur.length
-        val from = min(a, b)
-        val to = max(a, b)
-        if (from != to) setText(n, cur.substring(0, from) + cur.substring(to), from)
-        else if (from > 0) setText(n, cur.substring(0, from - 1) + cur.substring(from), from - 1)
+        val e = readEdit(n)
+        if (e.from != e.to) setText(n, e.text.substring(0, e.from) + e.text.substring(e.to), e.from)
+        else if (e.from > 0) setText(n, e.text.substring(0, e.from - 1) + e.text.substring(e.from), e.from - 1)
+    }
+
+    fun deleteForward() {
+        val n = focusedField() ?: return
+        val e = readEdit(n)
+        if (e.from != e.to) setText(n, e.text.substring(0, e.from) + e.text.substring(e.to), e.from)
+        else if (e.from < e.text.length) setText(n, e.text.substring(0, e.from) + e.text.substring(e.from + 1), e.from)
+    }
+
+    /** Arrow keys, Home, End and Select all inside the focused text field. */
+    fun move(dir: String) {
+        val n = focusedField() ?: return
+        val e = readEdit(n)
+        val len = e.text.length
+        when (dir) {
+            "left" -> { val c = if (e.from != e.to) e.from else maxOf(0, e.from - 1); setText(n, e.text, c) }
+            "right" -> { val c = if (e.from != e.to) e.to else minOf(len, e.to + 1); setText(n, e.text, c) }
+            "home" -> setText(n, e.text, 0)
+            "end" -> setText(n, e.text, len)
+            "all" -> setText(n, e.text, 0, len)
+        }
     }
 
     fun enter() {
         val n = focusedField() ?: return
+        lastText = null
         if (Build.VERSION.SDK_INT >= 30) {
             n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
         } else {

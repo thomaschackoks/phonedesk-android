@@ -173,12 +173,12 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 /* ---------- Sheet ---------- */
 .scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--ground) 40%, transparent); z-index: 29; animation: fade .2s; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { position: fixed; top: 10px; right: 10px; bottom: 10px; width: 470px; max-width: calc(100vw - 20px); z-index: 30; border-radius: 30px; background: var(--raise);
+.sheet { position: fixed; top: 58px; right: 10px; bottom: 10px; width: 470px; max-width: calc(100vw - 20px); z-index: 30; border-radius: 30px; background: var(--raise);
   display: flex; flex-direction: column; overflow: hidden; transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform .32s cubic-bezier(.2,.8,.2,1), visibility 0s .32s; }
 .sheet.open { transform: none; visibility: visible; box-shadow: var(--sheet-shadow); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
 .sheet-art { position: relative; flex: none; height: 168px; background: var(--ground); --deep: var(--td); display: grid; place-items: center; padding: 14px 0 8px; transition: background-color .3s; }
 .sheet-art > div { height: 100%; } .sheet-art svg { height: 100%; width: auto; }
-.sheet-art .close { position: absolute; top: 12px; right: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink); }
+.sheet-art .close { position: absolute; top: 12px; right: 12px; z-index: 2; -webkit-app-region: no-drag; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink); }
 .pane { display: none; flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 20px; flex-direction: column; gap: 16px; }
 .pane.active { display: flex; }
 .pane-row { display: flex; align-items: center; gap: 8px; }
@@ -231,8 +231,13 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 .live-tag { position: absolute; left: 10px; top: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; background: var(--cast-d); color: #fff; font-size: 12px; }
 .live-tag span { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; }
 .live-tag svg { width: 13px !important; height: 13px !important; }
-.qr-mini { width: 46px; height: 46px; border-radius: 10px; background: #fff; padding: 3px; box-shadow: 0 0 0 1px var(--line); }
-.qr-mini:hover { transform: scale(2.6); transform-origin: right top; position: relative; z-index: 5; transition: transform .15s; }
+.qr-mini { width: 132px; height: 132px; flex: none; border-radius: 14px; background: #fff; padding: 8px; box-shadow: 0 0 0 1px var(--line); }
+.qr-card { display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 20px; background: var(--surface); }
+.qr-card p { margin: 0; font-size: 13px; color: var(--mut); line-height: 1.4; }
+.qr-card b { color: var(--ink); font-weight: 600; }
+.cta.wide { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; font-size: 14.5px; }
+.cta.wide i svg { width: 20px; height: 20px; }
+#castStart { background: var(--cast-d); color: #fff; flex: none; }
 .sources { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .src { border-radius: 16px; padding: 5px; background: var(--surface); transition: box-shadow .12s; }
 .src img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; display: block; background: #000; }
@@ -371,3 +376,7 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 /* macOS: window buttons sit at the top left; nothing to dodge on the right. */
 .os-darwin .bar { padding: 0 18px 0 86px; }
 .os-darwin .menu { left: 84px; }
+
+/* While the drawer is open the whole window is clickable, so a click outside closes it. */
+body.sheet-open .bar { -webkit-app-region: no-drag; }
+.scrim { -webkit-app-region: no-drag; }

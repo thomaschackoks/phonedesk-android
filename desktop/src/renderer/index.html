@@ -183,6 +183,7 @@
   </div>
 
   <div class="pane" data-pane="cast">
+    <button class="cta wide" id="castStart"><i data-i="cast"></i><span>Start casting</span></button>
     <div class="preview"><video id="castPreview" muted playsinline></video>
       <button class="cta" id="castToggle" data-tip="Start casting"><i data-i="cast"></i></button>
       <span class="live-tag" id="castLive" hidden><span></span><b id="castViewers">0</b><i data-i="phone"></i></span>
@@ -197,10 +198,12 @@
         <button data-v="60" class="on" data-tip="60 fps">60</button>
       </div>
       <button class="round sm on" id="castAudio" data-tip="Send PC sound"><i data-i="sound"></i></button>
-      <span class="grow"></span>
-      <img id="castQr" class="qr-mini" alt="Scan with your phone" data-tip="Scan on the phone, then open the screen tab">
     </div>
     <div class="sources" id="sources"></div>
+    <div class="qr-card">
+      <img id="castQr" class="qr-mini" alt="QR code to open PhoneDesk on your phone">
+      <p>Scan with your phone's camera, then open the <b>PC screen</b> tab.</p>
+    </div>
   </div>
 
   <div class="pane" data-pane="files">

@@ -81,6 +81,11 @@ app.whenReady().then(async () => {
   createWindow();
   setTimeout(() => require('./firewall').ensure(win).catch(e => console.warn('[firewall]', e.message)), 4000);
   tools.locate().then(st => send('tools:status', st));
+}).catch((e) => {
+  // Never leave the app running with no window: show what went wrong, and open the window anyway.
+  console.error('[startup]', e);
+  try { dialog.showErrorBox('PhoneDesk had a problem starting', String(e && e.stack || e)); } catch (x) {}
+  if (!win) createWindow();
 });
 
 function findApk() {

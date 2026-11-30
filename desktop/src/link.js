@@ -16,8 +16,8 @@ const FEATURES = new Set(['mirror', 'audio', 'camera', 'keys']);
 
 class LinkHub extends EventEmitter {
   constructor({ dataDir, downloadsDir, version }) {
-    this.version = version || '';
     super();
+    this.version = version || '';
     this.file = path.join(dataDir, 'link.json');
     this.downloadsDir = downloadsDir;
     this.data = { pcId: crypto.randomUUID(), phones: {} };

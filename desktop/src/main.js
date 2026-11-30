@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, desktopCapturer, session, Notification, nativeTheme, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, desktopCapturer, session, Notification, nativeTheme, nativeImage, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const QRCode = require('qrcode');
@@ -191,6 +191,38 @@ function notify(title, body, onClick) {
   n.show();
 }
 
+// A small pop-up in the corner of the screen, with buttons. Used when files arrive from the phone.
+let toastWin = null, toastActions = {}, toastTimer = null;
+function closeToast() { clearTimeout(toastTimer); if (toastWin && !toastWin.isDestroyed()) toastWin.close(); toastWin = null; }
+function showToast({ title, body, buttons }) {
+  try {
+    closeToast();
+    toastActions = {};
+    for (const b of buttons) toastActions[b.action] = b.run;
+    const W = 392, H = 150;
+    const wa = screen.getPrimaryDisplay().workArea;
+    const w = new BrowserWindow({
+      width: W, height: H, x: wa.x + wa.width - W - 8, y: wa.y + wa.height - H - 8,
+      frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
+      alwaysOnTop: true, skipTaskbar: true, focusable: false, show: false, hasShadow: false,
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    });
+    toastWin = w;
+    w.setAlwaysOnTop(true, 'screen-saver');
+    w.loadFile(path.join(__dirname, 'renderer', 'toast.html'), { query: { title, body, buttons: JSON.stringify(buttons.map(b => ({ label: b.label, action: b.action }))) } });
+    w.once('ready-to-show', () => { if (!w.isDestroyed()) w.showInactive(); });
+    w.on('closed', () => { if (toastWin === w) toastWin = null; });
+    toastTimer = setTimeout(closeToast, 12000);
+    return true;
+  } catch (e) { console.warn('[toast]', e.message); return false; }
+}
+ipcMain.on('toast:action', (e, action) => {
+  if (!toastWin || toastWin.isDestroyed() || e.sender !== toastWin.webContents) return;
+  const run = toastActions[action];
+  closeToast();
+  if (run) try { run(); } catch (err) { console.warn('[toast]', err.message); }
+});
+
 function wireLink() {
   link.on('phones', () => send('link:phones'));
   link.on('online', (id) => {
@@ -284,8 +316,13 @@ function wireLink() {
     batchT = setTimeout(() => {
       const list = batch; batch = [];
       const names = list.length === 1 ? list[0].name : list.slice(0, 3).map(x => x.name).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
-      notify(list.length === 1 ? `Received a file from ${list[0].phone}` : `Received ${list.length} files from ${list[0].phone}`,
-        `${names}\nClick to open the folder.`, () => shell.openPath(link.downloadsDir));
+      const phone = list[0].phone;
+      const openFolder = () => shell.openPath(link.downloadsDir);
+      const buttons = list.length === 1
+        ? [{ label: 'View file', action: 'view', run: () => shell.openPath(list[0].file) }, { label: 'Open folder', action: 'folder', run: () => shell.showItemInFolder(list[0].file) }]
+        : [{ label: 'Open folder', action: 'folder', run: openFolder }];
+      const shown = showToast({ title: list.length === 1 ? `Received from ${phone}` : `Received ${list.length} files from ${phone}`, body: names, buttons });
+      if (!shown) notify(`Received from ${phone}`, names, openFolder);
     }, 1200);
   });
   link.on('file-failed', (id, f) => {

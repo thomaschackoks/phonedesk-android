@@ -409,3 +409,19 @@ body.sheet-open .bar { -webkit-app-region: no-drag; }
 .st-row .nm small { color: var(--mut); }
 .storage-note { padding: 18px; border-radius: 18px; background: var(--surface); color: var(--mut); font-size: 13px; line-height: 1.45; }
 .storage-note b { color: var(--ink); }
+
+/* Files drawer: two labelled tabs */
+.tabs2 { display: flex; padding: 4px; gap: 4px; border-radius: 22px; background: var(--surface); flex: none; }
+.tabs2 button { flex: 1; height: 42px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--mut); font-weight: 600; font-size: 13.5px; transition: background-color .12s, color .12s; }
+.tabs2 button i svg { width: 18px; height: 18px; }
+.tabs2 button:hover { color: var(--ink); }
+.tabs2 button.on { background: var(--raise); color: var(--ink); box-shadow: 0 1px 3px var(--shade); }
+[data-theme="dark"] .tabs2 button.on { background: var(--dev2); }
+.send-strip { display: grid; gap: 8px; }
+.send-strip > b { font-size: 13px; padding: 0 4px; }
+.drop.slim { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 20px; justify-items: initial; }
+.drop.slim span { flex: 1; color: var(--mut); font-size: 13px; }
+.drop.slim .round { width: 40px; height: 40px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { height: 34px; padding: 0 14px; border-radius: 17px; background: var(--surface); font-size: 12.5px; font-weight: 600; }
+.quick button:hover { background: var(--line); }

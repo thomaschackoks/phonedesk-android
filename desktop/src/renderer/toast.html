@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PhoneDesk</title>
+<style>
+  :root { color-scheme: light dark; --bg: #FFFFFF; --ink: #1C2023; --mut: #6B7378; --line: #E3E6E8; --btn: #EEF0F1; --accent: #2E4BE8; --accent-ink: #fff; --ok: #1FA971; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #24282C; --ink: #E9EBE7; --mut: #9AA2A8; --line: #343A3F; --btn: #343A3F; --accent: #6F86FF; --accent-ink: #0B1020; } }
+  html, body { margin: 0; background: transparent; font: 13px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); overflow: hidden; user-select: none; }
+  .card { position: absolute; inset: 12px; border-radius: 20px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 12px 34px rgba(0,0,0,.28); padding: 14px 14px 12px 14px; display: grid; gap: 10px; animation: in .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes in { from { opacity: 0; transform: translateX(28px); } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+  .top { display: flex; gap: 12px; align-items: center; }
+  .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--btn); display: grid; place-items: center; flex: none; color: var(--ok); }
+  .ico svg { width: 22px; height: 22px; }
+  .txt { min-width: 0; flex: 1; }
+  .txt b { display: block; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txt span { display: block; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--mut); font-size: 16px; line-height: 1; cursor: pointer; }
+  .x:hover { background: var(--btn); color: var(--ink); }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; height: 34px; border: 0; border-radius: 17px; background: var(--btn); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  .row button:hover { filter: brightness(.96); }
+  .row button.main { background: var(--accent); color: var(--accent-ink); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <button class="x" id="x" aria-label="Dismiss">&times;</button>
+  <div class="top">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></div>
+    <div class="txt"><b id="t"></b><span id="b"></span></div>
+  </div>
+  <div class="row" id="row"></div>
+</div>
+<script src="toast.js"></script>
+</body>
+</html>

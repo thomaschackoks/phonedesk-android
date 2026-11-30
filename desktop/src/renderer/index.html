@@ -121,7 +121,7 @@
       <div class="art" data-scene="hid"></div>
     </article>
     <article class="tile" data-k="files" data-sheet="files" tabindex="0" role="button" aria-label="Files">
-      <div class="cap"><h3>Files &amp; apps</h3><p>Send files or install APKs</p></div>
+      <div class="cap"><h3>Files & folders</h3><p>Phone folders and what it sent</p></div>
       <div class="art" data-scene="files"></div>
     </article>
   </section>
@@ -207,26 +207,30 @@
   </div>
 
   <div class="pane" data-pane="files">
-    <div class="seg full" id="filesTabs">
-      <button data-v="send" class="on" data-tip="Send files and see what arrived"><i data-i="file"></i></button>
-      <button data-v="storage" data-tip="Browse the phone's storage"><i data-i="phone"></i></button>
+    <div class="tabs2" id="filesTabs" role="tablist">
+      <button role="tab" data-v="received" class="on"><i data-i="download"></i><span>Received</span></button>
+      <button role="tab" data-v="storage"><i data-i="phone"></i><span>Phone folders</span></button>
     </div>
-    <div class="files-send">
-    <div class="drop" id="drop">
-      <div class="drop-art" data-scene="files"></div>
-      <div class="row">
-        <button class="round" id="pickFiles" data-tip="Send files to the phone's Downloads"><i data-i="file"></i></button>
-        <button class="round" id="pickApk" data-tip="Install an app (.apk)"><i data-i="android"></i></button>
-        <button class="round" id="openShots" data-tip="Open recordings folder"><i data-i="film"></i></button>
+
+    <div class="files-send" id="receivedView">
+      <div class="inbox" id="inbox">
+        <div class="inbox-head"><b>Sent from your phone</b><button class="round sm" id="openInbox" data-tip="Open the folder on this PC"><i data-i="folder"></i></button></div>
+        <div id="inboxList"><p class="hint">Nothing yet. Send files from the phone app and they show up here. Drag them out to any folder or app.</p></div>
+      </div>
+      <div class="send-strip">
+        <b>Send to the phone</b>
+        <div class="drop slim" id="drop">
+          <span>Drop files here</span>
+          <button class="round" id="pickFiles" data-tip="Choose files to send"><i data-i="file"></i></button>
+          <button class="round" id="pickApk" data-tip="Install an app (.apk)"><i data-i="android"></i></button>
+          <button class="round" id="openShots" data-tip="Open recordings folder"><i data-i="film"></i></button>
+        </div>
+        <div class="file-log" id="fileLog"></div>
       </div>
     </div>
-    <div class="inbox" id="inbox">
-      <div class="inbox-head"><b>From your phone</b><button class="round sm" id="openInbox" data-tip="Open the folder (Downloads\PhoneDesk)"><i data-i="folder"></i></button></div>
-      <div id="inboxList"><p class="hint">Files you send from the phone app land here. Drag them out to any folder or app.</p></div>
-    </div>
-    <div class="file-log" id="fileLog"></div>
-    </div>
+
     <div class="files-storage" id="storageView" hidden>
+      <div class="quick" id="quick"></div>
       <div class="crumbs" id="crumbs"></div>
       <div id="storageList" class="storage-list"></div>
     </div>

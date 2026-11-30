@@ -308,6 +308,7 @@
     $$('.pane', sheet).forEach(p => p.classList.toggle('active', p.dataset.pane === name));
     sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
     $('#scrim').hidden = false; document.body.classList.add('sheet-open');
+    if (name === 'files' && window.setFilesTab) window.setFilesTab('received');
     if (name === 'apps') loadApps();
     if (name === 'remote') ensureRemote();
     if (name === 'cast') { loadSources(); ensureRemote(); }
@@ -512,12 +513,22 @@
   }
   // ---------- Phone storage ----------
   let stPath = '', stLoaded = false;
-  $$('#filesTabs button').forEach(b => b.addEventListener('click', () => {
-    $$('#filesTabs button').forEach(x => x.classList.toggle('on', x === b));
-    const storage = b.dataset.v === 'storage';
-    $('.files-send').hidden = storage; $('#storageView').hidden = !storage;
+  const FILE_TABS = {
+    received: ['Received files', 'What your phone sent to this PC'],
+    storage: ['Phone folders', 'Browse the phone’s storage from here']
+  };
+  function setFilesTab(v) {
+    $$('#filesTabs button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+    const storage = v === 'storage';
+    $('#receivedView').hidden = storage; $('#storageView').hidden = !storage;
+    $('#sheetTitle').textContent = FILE_TABS[v][0]; $('#sheetDesc').textContent = FILE_TABS[v][1];
     if (storage) loadStorage(stLoaded ? stPath : '');
-  }));
+  }
+  $$('#filesTabs button').forEach(b => b.addEventListener('click', () => setFilesTab(b.dataset.v)));
+  window.setFilesTab = setFilesTab;
+  // The main folders on a phone, one tap away.
+  $('#quick').innerHTML = ['Download', 'DCIM', 'Pictures', 'Documents', 'Music', 'Movies'].map(n => `<button data-p="${n}">${n}</button>`).join('');
+  $('#quick').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (b) loadStorage(b.dataset.p); });
   async function loadStorage(p) {
     const box = $('#storageList');
     box.innerHTML = '<p class="hint">Opening…</p>';

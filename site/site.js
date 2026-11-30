@@ -8,6 +8,21 @@
   document.querySelectorAll('[data-file]').forEach(a => { a.href = REPO + a.dataset.file; a.setAttribute('download', ''); });
   document.querySelectorAll('[data-scene]').forEach(el => { el.innerHTML = (window.SCENES || {})[el.dataset.scene] || ''; });
 
+  // On a computer the Android app is for the phone, so show a QR code to scan instead of downloading it here.
+  const onAndroid = /Android/.test(navigator.userAgent);
+  const apkDlg = document.getElementById('apkDialog');
+  function showApk() { if (apkDlg && apkDlg.showModal) { if (!apkDlg.open) apkDlg.showModal(); } else location.href = REPO + 'PhoneDesk.apk'; }
+  if (apkDlg) {
+    document.getElementById('apkClose').addEventListener('click', () => apkDlg.close());
+    apkDlg.addEventListener('click', (e) => { if (e.target === apkDlg) apkDlg.close(); });
+  }
+  if (!onAndroid) {
+    document.querySelectorAll('a[data-file="PhoneDesk.apk"]:not(.menu a)').forEach(a => {
+      a.removeAttribute('download');
+      a.addEventListener('click', (e) => { e.preventDefault(); showApk(); });
+    });
+  }
+
   // Split download buttons: the main part downloads the chosen version, the arrow opens a menu of versions.
   const NOTES = {
     'PhoneDesk-Setup-x64.exe': 'Free. Windows 10 and 11, 64-bit.',
@@ -55,7 +70,10 @@
       else if (e.key === ' ') { e.preventDefault(); document.activeElement.click(); }
     });
     // Picking a version downloads it and makes it the button's choice.
-    items.forEach(a => a.addEventListener('click', () => { choose(split, a.dataset.file); close(); }));
+    items.forEach(a => a.addEventListener('click', (e) => {
+      if (a.dataset.file === 'PhoneDesk.apk' && !onAndroid) { e.preventDefault(); close(false); showApk(); return; }
+      choose(split, a.dataset.file); close();
+    }));
   });
   document.addEventListener('pointerdown', (e) => splits.forEach(sp => { if (!sp.contains(e.target)) sp.close(false); }));
 

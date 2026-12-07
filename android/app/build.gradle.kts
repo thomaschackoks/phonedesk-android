@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.thomas.phonedesk"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.thomas.phonedesk"
         minSdk = 29          // Android 10: needed for screen-sound capture
-        targetSdk = 35
+        targetSdk = 36
         // CI passes the build number, so every release is newer than the last and matches the PC app.
         val build = System.getenv("BUILD_NUMBER")?.toIntOrNull()
         versionCode = build ?: 2

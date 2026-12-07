@@ -18,7 +18,8 @@ async function ruleIsGood() {
 }
 
 async function ensure(win) {
-  if (process.platform !== 'win32' || !app.isPackaged) return;
+  // The MSIX manifest installs the private-network discovery rules.
+  if (process.platform !== 'win32' || !app.isPackaged || process.windowsStore) return;
   const flag = path.join(app.getPath('userData'), 'firewall-asked.json');
   let asked = {};
   try { asked = JSON.parse(fs.readFileSync(flag, 'utf8')); } catch (e) {}

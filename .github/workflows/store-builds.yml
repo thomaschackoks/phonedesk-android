@@ -1,0 +1,89 @@
+name: Build PhoneDesk store candidates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'desktop/**'
+      - '.github/workflows/store-builds.yml'
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Version build component. Use a number greater than previous store uploads.'
+        type: number
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  play-bundle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    env:
+      BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build unsigned Android App Bundle
+        shell: bash
+        run: |
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,4}$ ]] && (( BUILD_NUMBER <= 65535 )) || exit 1
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          bash gradlew bundleRelease --console=plain --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonedesk-unsigned-play-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+  windows-msix:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    env:
+      STORE_IDENTITY: ${{ vars.MS_STORE_IDENTITY_NAME }}
+      STORE_PUBLISHER: ${{ vars.MS_STORE_PUBLISHER }}
+      STORE_PUBLISHER_NAME: ${{ vars.MS_STORE_PUBLISHER_DISPLAY_NAME }}
+      BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+      PACKAGE_ARCHITECTURE: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Electron dependencies
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+      - name: Build unsigned Windows MSIX
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+              $env:STORE_IDENTITY = 'PhoneDesk.Preview'
+              $env:STORE_PUBLISHER = 'CN=PhoneDesk Preview'
+              $env:STORE_PUBLISHER_NAME = 'PhoneDesk Preview'
+          } elseif (!$env:STORE_IDENTITY -or !$env:STORE_PUBLISHER -or !$env:STORE_PUBLISHER_NAME) {
+              throw 'Set MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER and MS_STORE_PUBLISHER_DISPLAY_NAME from Partner Center.'
+          }
+          $package = @{
+              Architecture = $env:PACKAGE_ARCHITECTURE
+              IdentityName = $env:STORE_IDENTITY
+              Publisher = $env:STORE_PUBLISHER
+              PublisherDisplayName = $env:STORE_PUBLISHER_NAME
+              BuildNumber = $env:BUILD_NUMBER
+          }
+          ./build/package-msix.ps1 @package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonedesk-msix-${{ matrix.arch }}
+          path: desktop/dist/msix-${{ matrix.arch }}/PhoneDesk-${{ matrix.arch }}.msix
+          if-no-files-found: error

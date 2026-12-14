@@ -311,7 +311,14 @@ class MainActivity : Activity(), Link.Listener {
         permRow("Control from PC", "Tap, swipe and type from your PC's mouse and keyboard.", control,
             hint = if (!control && Build.VERSION.SDK_INT >= 33) "Greyed out? App info › ⋮ › Allow restricted settings" else null,
             onHint = { openAppInfo() }) {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            AlertDialog.Builder(this)
+                .setTitle("Allow control from your paired PC?")
+                .setMessage("PhoneDesk uses Android Accessibility to perform taps, swipes and keystrokes you send from your paired PC. It can read and edit the focused text field to support typing. This information is used for remote control over your local network. You can turn off PhoneDesk in Android Accessibility settings at any time.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Continue to settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+                .show()
         }
         permRow("Sound on PC", "Hear the phone's audio through the PC.", audio) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_PERMS)

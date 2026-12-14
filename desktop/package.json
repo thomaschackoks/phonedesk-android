@@ -23,7 +23,7 @@
   "build": {
     "appId": "com.thomas.phonedesk",
     "productName": "PhoneDesk",
-    "copyright": "\u00a9 2026 Thomas",
+    "copyright": "© 2026 Thomas",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -82,6 +82,18 @@
     "dmg": {
       "title": "PhoneDesk",
       "artifactName": "PhoneDesk-mac-${arch}.${ext}"
+    },
+    "appx": {
+      "applicationId": "PhoneDesk",
+      "displayName": "PhoneDesk Screen Mirror",
+      "identityName": "REPLACE.PhoneDesk",
+      "publisher": "CN=REPLACE",
+      "publisherDisplayName": "Thomas Chacko",
+      "languages": [
+        "en-US"
+      ],
+      "backgroundColor": "#ffffff",
+      "artifactName": "PhoneDesk-Store-${arch}.${ext}"
     }
   },
   "homepage": "https://github.com/thomaschackoks/phonedesk-android"

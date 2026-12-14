@@ -108,11 +108,12 @@ function applyMirror(id) {
   const video = !!(st.win && !st.win.isDestroyed());
   const audio = !!st.audioSession || (video && !!(st.opts && st.opts.audio));
   if (!video && !audio) link.send(id, { t: 'mirror-stop' });
-  else link.send(id, Object.assign({ t: 'mirror-start', video, audio }, st.opts || {}));
+  else link.send(id, Object.assign({ t: 'mirror-start', video, audio }, st.opts || {}, { audioBoth: !!st.audioBoth }));
 }
 
 function openMirror(id, opts) {
   const st = linkState(id);
+  if (opts.audioBoth !== undefined) st.audioBoth = !!opts.audioBoth;
   st.opts = { maxSize: opts.maxSize || 1600, bitrate: opts.bitrate || 8, fps: opts.fps || 60, audio: opts.audio !== false };
   if (st.win && !st.win.isDestroyed()) { st.win.focus(); applyMirror(id); return st.videoSession; }
   const name = phoneName(id);
@@ -164,8 +165,9 @@ function openCamera(id, opts) {
 
 function openKeys(id) { return openHelperWindow(id, 'keys', [440, 320], 'hid'); }
 
-function startLinkAudio(id) {
+function startLinkAudio(id, opts = {}) {
   const st = linkState(id);
+  st.audioBoth = !!opts.audioBoth;
   if (st.audioSession) return st.audioSession;
   st.audioSession = sessions.addVirtual('audio', 'link:' + id, phoneName(id), () => {
     sessions.endVirtual(st.audioSession.id); st.audioSession = null; applyMirror(id);
@@ -411,6 +413,8 @@ handle('qrpair:cancel', () => { qrpair.cancel(); return true; });
 // While the code-pairing tab is open, search fast and report phones so the address fields fill in by themselves.
 handle('mdns:watch', (on) => { browser.setFast(!!on); return browser.list(); });
 handle('devices:disconnect', (serial) => { if (isLink(serial)) { link.forget(linkId(serial)); return true; } return devices.disconnect(serial); });
+// Switch where the phone's sound plays while it is being shared: only on the PC, or on the PC and the phone.
+handle('audio:both', (serial, both) => { if (!isLink(serial)) return false; const id = linkId(serial), st = linkState(id); st.audioBoth = !!both; if (st.audioSession || (st.win && !st.win.isDestroyed())) applyMirror(id); return true; });
 handle('devices:key', (serial, k) => { if (isLink(serial)) { link.send(linkId(serial), { t: 'key', k }); return true; } return devices.key(serial, k); });
 handle('devices:panel', (serial, which) => isLink(serial) ? link.send(linkId(serial), { t: 'key', k: which === 'settings' ? 'quick' : 'notifications' }) : which === 'settings' ? devices.quickSettings(serial) : which === 'collapse' ? devices.collapse(serial) : devices.notifications(serial));
 handle('devices:apps', (serial) => { if (isLink(serial)) throw new Error(NEEDS_DEBUG); return devices.apps(serial); });
@@ -456,7 +460,7 @@ handle('session:start', (kind, serial, opts = {}) => {
     const id = linkId(serial);
     if (!link.isOnline(id)) throw new Error('The phone isn’t connected.');
     if (kind === 'mirror') return openMirror(id, opts);
-    if (kind === 'audio') return startLinkAudio(id);
+    if (kind === 'audio') return startLinkAudio(id, opts);
     if (kind === 'camera') return openCamera(id, { front: opts.facing === 'front' });
     if (kind === 'hid') return openKeys(id);
     throw new Error(NEEDS_DEBUG);

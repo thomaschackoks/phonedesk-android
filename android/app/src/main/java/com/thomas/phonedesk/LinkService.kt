@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -408,6 +409,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         mirrorOpts = o
         wantVideo = o.optBoolean("video", true)
         wantAudio = o.optBoolean("audio", true)
+        audioBoth = o.optBoolean("audioBoth", false)
         val p = projection
         if (p != null) {
             // Already sharing: just adjust what's being sent.
@@ -415,6 +417,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             if (!wantVideo) { screen?.stop(); screen = null }
             if (wantAudio && audio == null) startAudio(p)
             if (!wantAudio) { audio?.stop(); audio = null }
+            routeAudio()
             screen?.requestKeyFrame()
             Link.send(Link.msg("mirror", "state" to "started"))
             return
@@ -484,6 +487,23 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         Link.refresh()
     }
 
+    private var audioBoth = false
+    private var savedVolume = -1
+
+    /** While the phone's sound goes to the PC, silence the phone's own media volume (unless "also play on the phone" is on). */
+    private fun routeAudio() {
+        try {
+            val am = getSystemService(AudioManager::class.java) ?: return
+            if (audio != null && !audioBoth) {
+                if (savedVolume < 0) savedVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+            } else if (savedVolume >= 0) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume, 0)
+                savedVolume = -1
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun startAudio(p: MediaProjection) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             Link.send(Link.msg("need", "what" to "audio"))
@@ -491,12 +511,14 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         }
         val a = AudioStreamer(p)
         if (a.start()) audio = a else Link.send(Link.msg("need", "what" to "audio"))
+        routeAudio()
         Link.refresh()
     }
 
     private fun stopSharing() {
         screen?.stop(); screen = null
         audio?.stop(); audio = null
+        routeAudio()
         val p = projection
         projection = null
         try { p?.stop() } catch (_: Exception) {}

@@ -198,6 +198,7 @@
   }
   $$('[data-opt]').forEach(b => b.addEventListener('click', (e) => {
     e.stopPropagation(); const k = b.dataset.opt; S.opts[k] = !S.opts[k]; save('pd-opts', S.opts); paintOpts();
+    if (k === 'audio.audioBoth' && S.serial) pd.call('audio:both', S.serial, S.opts[k]).catch(() => {});
     tip.textContent = b.dataset.tip + (S.opts[k] ? ' · on' : ' · off');
   }));
   $$('[data-cycle]').forEach(b => b.addEventListener('click', (e) => {
@@ -219,7 +220,7 @@
   }
   function optsFor(kind) {
     const o = quality(); const d = cur(); const name = d ? (d.model || 'Phone') : 'Phone';
-    if (kind === 'mirror') Object.assign(o, { audio: S.opts['mirror.audio'], screenOff: S.opts['mirror.screenOff'], record: S.opts['mirror.record'], stayAwake: S.settings.stayAwake, title: name });
+    if (kind === 'mirror') Object.assign(o, { audio: S.opts['mirror.audio'], audioBoth: S.opts['audio.audioBoth'], screenOff: S.opts['mirror.screenOff'], record: S.opts['mirror.record'], stayAwake: S.settings.stayAwake, title: name });
     if (kind === 'desktop') Object.assign(o, { shape: S.opts['desktop.shape'], audio: true, maxSize: 0, title: `${name} · Desktop` });
     if (kind === 'camera') Object.assign(o, { facing: S.opts['camera.front'] ? 'front' : 'back', title: `${name} · Camera` });
     if (kind === 'audio') Object.assign(o, { audioBoth: S.opts['audio.audioBoth'], title: `${name} · Sound` });

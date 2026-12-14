@@ -13,12 +13,17 @@ on:
         description: 'Version build component. Use a number greater than previous store uploads.'
         type: number
         required: true
+      build_android:
+        description: 'Also build an unsigned Android App Bundle.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   play-bundle:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_android
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,9 +55,6 @@ jobs:
       matrix:
         arch: [x64, arm64]
     env:
-      STORE_IDENTITY: ${{ vars.MS_STORE_IDENTITY_NAME }}
-      STORE_PUBLISHER: ${{ vars.MS_STORE_PUBLISHER }}
-      STORE_PUBLISHER_NAME: ${{ vars.MS_STORE_PUBLISHER_DISPLAY_NAME }}
       BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
       PACKAGE_ARCHITECTURE: ${{ matrix.arch }}
     steps:
@@ -67,18 +69,12 @@ jobs:
         working-directory: desktop
         shell: pwsh
         run: |
-          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
-              $env:STORE_IDENTITY = 'PhoneDesk.Preview'
-              $env:STORE_PUBLISHER = 'CN=PhoneDesk Preview'
-              $env:STORE_PUBLISHER_NAME = 'PhoneDesk Preview'
-          } elseif (!$env:STORE_IDENTITY -or !$env:STORE_PUBLISHER -or !$env:STORE_PUBLISHER_NAME) {
-              throw 'Set MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER and MS_STORE_PUBLISHER_DISPLAY_NAME from Partner Center.'
-          }
+          [xml]$manifest = Get-Content -LiteralPath './build/AppxManifest.xml' -Raw
           $package = @{
               Architecture = $env:PACKAGE_ARCHITECTURE
-              IdentityName = $env:STORE_IDENTITY
-              Publisher = $env:STORE_PUBLISHER
-              PublisherDisplayName = $env:STORE_PUBLISHER_NAME
+              IdentityName = $manifest.Package.Identity.Name
+              Publisher = $manifest.Package.Identity.Publisher
+              PublisherDisplayName = $manifest.Package.Properties.PublisherDisplayName
               BuildNumber = $env:BUILD_NUMBER
           }
           ./build/package-msix.ps1 @package

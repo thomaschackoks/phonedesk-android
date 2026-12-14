@@ -351,11 +351,11 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             "swipe" -> ctl?.swipe(o.optDouble("x1"), o.optDouble("y1"), o.optDouble("x2"), o.optDouble("y2"), o.optLong("ms", 300)) ?: needControl()
             "scroll" -> ctl?.scroll(o.optDouble("x"), o.optDouble("y"), o.optDouble("dy")) ?: needControl()
             "key" -> if (ctl != null) ctl.key(o.optString("k")) else needControl()
-            "text" -> ctl?.type(o.optString("s")) ?: needControl()
-            "backspace" -> ctl?.backspace() ?: needControl()
-            "delete" -> ctl?.deleteForward() ?: needControl()
-            "cursor" -> ctl?.move(o.optString("d")) ?: needControl()
-            "enter" -> ctl?.enter() ?: needControl()
+            "text" -> typing { it.type(o.optString("s")) }
+            "backspace" -> typing { it.backspace() }
+            "delete" -> typing { it.deleteForward() }
+            "cursor" -> typing { it.move(o.optString("d")) }
+            "enter" -> typing { it.enter() }
             "file-begin" -> fileBegin(o.optInt("id"), o.optString("name", "file"))
             "file-end" -> fileEnd(o.optInt("id"))
             "forget" -> { prefs.token = null; prefs.pc = null; userClosed = true; Link.close(); stopSelf() }
@@ -383,6 +383,13 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             .setAutoCancel(true)
             .build()
         getSystemService(NotificationManager::class.java).notify(2005, n)
+    }
+
+    /** Typing from the PC goes through the PhoneDesk keyboard, which must be the keyboard the phone is using. */
+    private fun typing(f: (PcKeyboard) -> Unit) {
+        val kb = PcKeyboard.instance
+        if (kb == null || !PcKeyboard.selected(this)) { Link.send(Link.msg("need", "what" to "keyboard")); return }
+        main.post { f(kb) }
     }
 
     private fun needControl() {
@@ -598,6 +605,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
                 "battery" to bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
                 "charging" to bm.isCharging,
                 "control" to ControlService.isOn(),
+                "keyboard" to PcKeyboard.selected(this),
                 "audio" to (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED),
                 "camera" to (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED),
                 "notif" to NotifService.isOn(this),

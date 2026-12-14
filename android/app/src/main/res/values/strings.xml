@@ -4,5 +4,6 @@
     <string name="share_label">Send to PC</string>
     <string name="control_label">PhoneDesk control</string>
     <string name="notif_label">PhoneDesk notifications</string>
-    <string name="a11y_desc">Lets your PC tap, swipe and type on this phone while you use it from PhoneDesk. PhoneDesk only acts when you use it from your paired PC.</string>
+    <string name="a11y_desc">Lets your PC tap, swipe and press Back, Home and other buttons on this phone while you use it from PhoneDesk. It cannot read your screen, and it turns itself off after a few idle minutes.</string>
+    <string name="kb_label">PhoneDesk keyboard</string>
 </resources>

@@ -308,10 +308,15 @@ class MainActivity : Activity(), Link.Listener {
         val battery = pm.isIgnoringBatteryOptimizations(packageName)
         val postNotif = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-        permRow("Control from PC", "Tap, swipe and type from your PC's mouse and keyboard.", control,
+        permRow("Control from PC", "Tap, swipe and press phone buttons from the PC. Turns itself off after 3 idle minutes, so banking apps stay happy.", control,
             hint = if (!control && Build.VERSION.SDK_INT >= 33) "Greyed out? App info › ⋮ › Allow restricted settings" else null,
             onHint = { openAppInfo() }) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        val kbOn = PcKeyboard.selected(this)
+        permRow("PC keyboard", if (PcKeyboard.enabled(this)) "Switch the phone to the PhoneDesk keyboard to type from your PC." else "Turn on the PhoneDesk keyboard to type from your PC.", kbOn) {
+            if (!PcKeyboard.enabled(this)) startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            else getSystemService(android.view.inputmethod.InputMethodManager::class.java).showInputMethodPicker()
         }
         permRow("Sound on PC", "Hear the phone's audio through the PC.", audio) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_PERMS)

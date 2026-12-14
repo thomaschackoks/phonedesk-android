@@ -755,6 +755,7 @@
   pd.on('link:phones', () => refreshDevices(true));
   pd.on('link:toast', (t) => toast(t.text, t.kind || 'ok'));
   pd.on('link:need', ({ what }) => {
+    if (what === 'keyboard') toast('To type on the phone, switch the phone to the PhoneDesk keyboard (use the keyboard switcher at the bottom right).', 'err');
     if (what === 'control') toast('To control the phone, turn on “Control from PC” in the PhoneDesk app on the phone.', 'err');
     if (what === 'audio') toast('To hear the phone, turn on “Sound on PC” in the PhoneDesk app on the phone.', 'err');
     if (what === 'camera') toast('To use the camera, turn on “Camera on PC” in the PhoneDesk app on the phone.', 'err');

@@ -110,6 +110,19 @@
         </service>
 
         <service
+            android:name=".PcKeyboard"
+            android:exported="true"
+            android:label="@string/kb_label"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/pc_keyboard" />
+        </service>
+
+        <service
             android:name=".NotifService"
             android:exported="true"
             android:label="@string/notif_label"

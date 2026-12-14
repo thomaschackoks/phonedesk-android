@@ -178,6 +178,7 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 .sheet.open { transform: none; visibility: visible; box-shadow: var(--sheet-shadow); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
 .sheet-art { position: relative; flex: none; height: 168px; background: var(--ground); --deep: var(--td); display: grid; place-items: center; padding: 14px 0 8px; transition: background-color .3s; }
 .sheet-art > div { height: 100%; } .sheet-art svg { height: 100%; width: auto; }
+.sheet-art .close svg { width: 20px; height: 20px; }
 .sheet-art .close { position: absolute; top: 12px; right: 12px; z-index: 2; -webkit-app-region: no-drag; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink); }
 .pane { display: none; flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 20px; flex-direction: column; gap: 16px; }
 .pane.active { display: flex; }

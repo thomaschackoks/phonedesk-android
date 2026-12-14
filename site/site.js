@@ -27,6 +27,10 @@
   const NOTES = {
     'PhoneDesk-Setup-x64.exe': 'Free. Windows 10 and 11, 64-bit.',
     'PhoneDesk-Setup-arm64.exe': 'Free. For Windows on Arm laptops.',
+    'PhoneDesk-linux-amd64.deb': 'Free. Ubuntu and Debian, 64-bit. Install with: sudo apt install ./PhoneDesk-linux-amd64.deb',
+    'PhoneDesk-linux-arm64.deb': 'Free. Ubuntu and Debian on Arm computers.',
+    'PhoneDesk-linux-x86_64.AppImage': 'Free. Linux AppImage, 64-bit: make it executable, then run it.',
+    'PhoneDesk-linux-arm64.AppImage': 'Free. Linux AppImage for Arm computers.',
     'PhoneDesk.apk': 'Free. Android 10 or newer. Install PhoneDesk on your PC too.',
   };
   const note = document.getElementById('heroNote');
@@ -97,8 +101,12 @@
         if (v.architecture === 'arm') splits.forEach(sp => choose(sp, 'PhoneDesk-Setup-arm64.exe'));
       }).catch(() => {});
     }
+  } else if (/Linux|X11/.test(ua)) {
+    mark('linux');
+    splits.forEach(sp => choose(sp, /aarch64|arm/i.test(ua) ? 'PhoneDesk-linux-arm64.deb' : 'PhoneDesk-linux-amd64.deb'));
+    alt.textContent = 'Get the Android app';
   } else {
-    note.textContent = 'Free, for Windows PCs and Android phones.';
+    note.textContent = 'Free, for Windows and Ubuntu PCs and Android phones.';
   }
 
   // ---------- top bar edge ----------

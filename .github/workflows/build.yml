@@ -71,8 +71,31 @@ jobs:
         if: failure()
         with: { name: windows-log, path: windows-build.log }
 
+  linux:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: desktop/phone-app }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build Linux packages (.deb and AppImage, x64 and Arm)
+        working-directory: desktop
+        run: |
+          exec > >(tee ../linux-build.log) 2>&1
+          npm install --no-audit --no-fund
+          npx electron-builder --linux deb AppImage --x64 --arm64 --publish never --config.extraMetadata.version=1.2.${{ github.run_number }}
+          ls dist
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: "desktop/dist/PhoneDesk-linux-*" }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: linux-log, path: linux-build.log }
+
   release:
-    needs: [android, windows]
+    needs: [android, windows, linux]
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,9 +114,14 @@ jobs:
             out/PhoneDesk-Setup-arm64.exe
             out/PhoneDesk-Store-x64.appx
             out/PhoneDesk-Store-arm64.appx
+            out/PhoneDesk-linux-amd64.deb
+            out/PhoneDesk-linux-arm64.deb
+            out/PhoneDesk-linux-x86_64.AppImage
+            out/PhoneDesk-linux-arm64.AppImage
           body: |
             Download from the website: https://thomaschackoks.github.io/phonedesk-android/
             - **Windows:** PhoneDesk-Setup-x64.exe (most PCs) · PhoneDesk-Setup-arm64.exe (Windows on Arm, e.g. Snapdragon)
+            - **Ubuntu / Linux:** PhoneDesk-linux-amd64.deb (install with `sudo apt install ./PhoneDesk-linux-amd64.deb`) · PhoneDesk-linux-x86_64.AppImage · Arm versions too
             - **Android:** PhoneDesk.apk
       - name: Keep the newest APK on the apk branch
         run: |
@@ -120,7 +148,7 @@ jobs:
 
   # If a build fails, save its log on the build-log branch so it can be read with plain git.
   logs:
-    needs: [android, windows]
+    needs: [android, windows, linux]
     if: failure()
     runs-on: ubuntu-latest
     steps:

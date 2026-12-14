@@ -94,6 +94,49 @@
       ],
       "backgroundColor": "#ffffff",
       "artifactName": "PhoneDesk-Store-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon-512.png",
+      "category": "Utility",
+      "synopsis": "Use your Android phone on your PC",
+      "description": "Use your Android phone on your PC: mirror and control it, hear its sound, use its camera, swap files, and use the phone as a trackpad.",
+      "maintainer": "Thomas <thomaschackoks@users.noreply.github.com>",
+      "artifactName": "PhoneDesk-linux-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Keywords": "phone;android;mirror;scrcpy;files;"
+        }
+      }
+    },
+    "deb": {
+      "afterInstall": "build/linux-after-install.sh",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
     }
   },
   "homepage": "https://github.com/thomaschackoks/phonedesk-android"

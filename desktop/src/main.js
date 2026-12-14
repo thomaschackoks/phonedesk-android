@@ -35,7 +35,7 @@ function createWindow() {
     title: 'PhoneDesk',
     titleBarStyle: 'hidden',
     trafficLightPosition: { x: 18, y: 20 },
-    titleBarOverlay: process.platform === 'win32' ? { color: dark ? '#141618' : '#ECEEEA', symbolColor: dark ? '#E9EBE7' : '#1C2023', height: 56 } : undefined,
+    titleBarOverlay: (process.platform === 'win32' || process.platform === 'linux') ? { color: dark ? '#141618' : '#ECEEEA', symbolColor: dark ? '#E9EBE7' : '#1C2023', height: 56 } : undefined,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -549,7 +549,7 @@ handle('mirror:files', (id, files) => link.sendFiles(id, files));
 
 // Keep the Windows caption buttons in step with the app theme.
 handle('theme:set', ({ color, symbol }) => {
-  if (process.platform === 'win32' && win && color) win.setTitleBarOverlay({ color, symbolColor: symbol, height: 56 });
+  if ((process.platform === 'win32' || process.platform === 'linux') && win && color) win.setTitleBarOverlay({ color, symbolColor: symbol, height: 56 });
   if (win && color) win.setBackgroundColor(color);
   return true;
 });

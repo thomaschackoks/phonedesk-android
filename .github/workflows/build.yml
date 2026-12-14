@@ -89,6 +89,8 @@ jobs:
             out/PhoneDesk.apk
             out/PhoneDesk-Setup-x64.exe
             out/PhoneDesk-Setup-arm64.exe
+            out/PhoneDesk-Store-x64.appx
+            out/PhoneDesk-Store-arm64.appx
           body: |
             Download from the website: https://thomaschackoks.github.io/phonedesk-android/
             - **Windows:** PhoneDesk-Setup-x64.exe (most PCs) · PhoneDesk-Setup-arm64.exe (Windows on Arm, e.g. Snapdragon)

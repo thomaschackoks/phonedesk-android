@@ -56,17 +56,14 @@ jobs:
           npx electron-builder --win nsis --arm64 --publish never --config.extraMetadata.version=1.2.${{ github.run_number }}
           ls dist
       - name: Build Microsoft Store packages (MSIX)
-        if: ${{ vars.APPX_IDENTITY_NAME != '' }}
         shell: bash
         working-directory: desktop
         run: |
           for a in x64 arm64; do
-            npx electron-builder --win appx --$a --publish never --config.extraMetadata.version=1.2.${{ github.run_number }} \
-              --config.appx.identityName="${{ vars.APPX_IDENTITY_NAME }}" --config.appx.publisher="${{ vars.APPX_PUBLISHER }}" --config.appx.publisherDisplayName="${{ vars.APPX_PUBLISHER_NAME }}"
+            npx electron-builder --win appx --$a --publish never --config.extraMetadata.version=1.2.${{ github.run_number }}
           done
           ls dist
       - uses: actions/upload-artifact@v4
-        if: ${{ vars.APPX_IDENTITY_NAME != '' }}
         with: { name: store, path: "desktop/dist/PhoneDesk-Store-*.appx" }
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "desktop/dist/PhoneDesk-Setup-*.exe" }

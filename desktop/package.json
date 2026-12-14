@@ -86,8 +86,8 @@
     "appx": {
       "applicationId": "PhoneDesk",
       "displayName": "PhoneDesk Screen Mirror",
-      "identityName": "REPLACE.PhoneDesk",
-      "publisher": "CN=REPLACE",
+      "identityName": "ThomasChacko.PhoneDeskScreenMirror",
+      "publisher": "CN=3EFE8AF2-891C-4336-90D5-C9C18904FCC6",
       "publisherDisplayName": "Thomas Chacko",
       "languages": [
         "en-US"

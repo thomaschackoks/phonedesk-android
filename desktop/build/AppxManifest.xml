@@ -4,10 +4,10 @@
          xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap desktop2 rescap">
-  <Identity Name="PhoneDesk.Preview" Publisher="CN=PhoneDesk Preview" Version="1.2.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="ThomasChacko.PhoneDeskScreenMirror" Publisher="CN=3EFE8AF2-891C-4336-90D5-C9C18904FCC6" Version="1.2.0.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>PhoneDesk</DisplayName>
-    <PublisherDisplayName>PhoneDesk Preview</PublisherDisplayName>
+    <DisplayName>PhoneDesk Screen Mirror</DisplayName>
+    <PublisherDisplayName>Thomas Chacko</PublisherDisplayName>
     <Description>Connect your Android phone and Windows PC.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -19,7 +19,7 @@
   </Resources>
   <Applications>
     <Application Id="PhoneDesk" Executable="PhoneDesk.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="PhoneDesk" Description="Connect your Android phone and Windows PC."
+      <uap:VisualElements DisplayName="PhoneDesk Screen Mirror" Description="Connect your Android phone and Windows PC."
                           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png" />
     </Application>

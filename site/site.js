@@ -96,6 +96,8 @@
     card.insertAdjacentHTML('beforeend', '<span class="mine-tag">Your device</span>');
   };
   splits.forEach(sp => choose(sp, 'PhoneDesk-Setup-x64.exe'));
+  splits.forEach(sp => choose(sp, 'PhoneDesk-linux-amd64.deb'));
+  splits.forEach(sp => { if (sp.querySelector('#heroBtn')) choose(sp, 'PhoneDesk-Setup-x64.exe'); });
   if (/Android/.test(ua)) {
     choose(splits[0], 'PhoneDesk.apk'); mark('android');
     alt.textContent = 'Get it for Windows'; alt.href = '#download'; alt.removeAttribute('download');

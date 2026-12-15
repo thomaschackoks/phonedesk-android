@@ -25,8 +25,8 @@
 
   // Split download buttons: the main part downloads the chosen version, the arrow opens a menu of versions.
   const NOTES = {
-    'PhoneDesk-Setup-x64.exe': 'Direct installer for Windows 10 and 11. Windows may show a warning; the Microsoft Store version does not.',
-    'PhoneDesk-Setup-arm64.exe': 'Free. For Windows on Arm laptops.',
+    'PhoneDesk-Setup-x64.exe': 'Now on the Microsoft Store (recommended, no warning). This direct installer may show a Windows warning.',
+    'PhoneDesk-Setup-arm64.exe': 'Direct installer for Windows on Arm laptops. The Microsoft Store version has no warning.',
     'PhoneDesk-linux-amd64.deb': 'Free. Ubuntu and Debian, 64-bit. Install with: sudo apt install ./PhoneDesk-linux-amd64.deb',
     'PhoneDesk-linux-arm64.deb': 'Free. Ubuntu and Debian on Arm computers.',
     'PhoneDesk-linux-x86_64.AppImage': 'Free. Linux AppImage, 64-bit: make it executable, then run it.',

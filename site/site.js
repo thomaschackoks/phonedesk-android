@@ -37,6 +37,7 @@
   const splits = [...document.querySelectorAll('[data-split]')];
 
   function choose(split, file) {
+    if (split.hasAttribute('data-fixed')) return;
     const item = split.querySelector(`.menu [data-file="${file}"]`);
     if (!item) return;
     const main = split.querySelector('.split-main');
@@ -64,7 +65,7 @@
     // The main button of a PC download opens the list of versions instead of downloading straight away.
     const main = split.querySelector('.split-main');
     main.addEventListener('click', (e) => {
-      if (main.dataset.file === 'PhoneDesk.apk' || main.getAttribute('href') === REPO + 'PhoneDesk.apk') return;
+      if (split.hasAttribute('data-fixed') || main.dataset.file === 'PhoneDesk.apk' || main.getAttribute('href') === REPO + 'PhoneDesk.apk') return;
       e.preventDefault(); menu.hidden ? open() : close();
     });
     toggle.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });

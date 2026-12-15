@@ -277,13 +277,14 @@ img.icon3d { display: block; width: 120px; height: auto; margin: 0 auto 20px; }
 .plat .os svg { width: 100%; height: 100%; }
 .plat h3 { font-size: 32px; letter-spacing: -0.035em; }
 .plat p { margin-top: 10px; color: var(--grey); max-width: 24em; }
-.plat p:not(.small-note) { flex: 1; }
+
 .plat .actions .btn { white-space: nowrap; }
-.plat .actions { width: 100%; margin-top: 32px; display: flex; }
+.plat .actions { width: 100%; margin-top: 20px; display: flex; }
 .plat .actions .btn:not(.split-toggle) { flex: 1; justify-content: center; }
 .plat .actions .split { display: flex; width: 100%; }
 .plat .actions .split .split-main { flex: 1; justify-content: center; }
-.plat .small-note { margin-top: 16px; min-height: 88px; font-size: 14px; color: var(--grey); max-width: none; }
+.plat .small-note { margin: 22px 0 0; font-size: 14px; color: var(--grey); max-width: none; width: 100%; }
+.plat .small-note.info { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px 18px; border-radius: 14px; background: var(--paper, #F4F5F7); text-align: center; line-height: 1.5; }
 .mine-tag { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; color: var(--cobalt); }
 
 /* privacy */
@@ -533,6 +534,7 @@ footer a { color: var(--grey); }
           <div class="os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></div>
           <h3>Windows</h3>
           <p>Windows 10 and 11. Laptops with Snapdragon chips need Windows on Arm, in the menu.</p>
+          <p class="small-note info">Free. Windows 10 and 11, 64-bit and Arm. Controls the PC from your phone.</p>
           <div class="actions">
             <div class="split" data-split>
           <a class="btn primary split-main"  data-file="PhoneDesk-Setup-x64.exe" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl">Download</span></a>
@@ -540,12 +542,12 @@ footer a { color: var(--grey); }
           <div class="menu" id="winMenu" role="menu" aria-label="Versions" hidden><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-x64.exe" data-label="Download" href="#"><span class="t">Windows 64-bit <span class="pop">Most popular</span></span><span class="s">Most Windows 10 and 11 PCs</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-Setup-arm64.exe" data-label="Download" href="#"><span class="t">Windows on Arm</span><span class="s">Laptops with Snapdragon chips</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></div>
         </div>
           </div>
-          <p class="small-note">Free. Windows 10 and 11, 64-bit and Arm. Controls the PC from your phone.</p>
         </article>
         <article class="plat" data-os="linux">
           <div class="os"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m7 9 3 2.5L7 14M12 14h4M8 21h8M12 17v4"/></svg></div>
           <h3>Ubuntu and Linux</h3>
           <p>Ubuntu 22.04 or newer, and other Debian-based systems. Arm computers are in the menu.</p>
+          <p class="small-note info">Install with sudo apt install ./PhoneDesk-linux-amd64.deb. Mouse and keyboard control from the PC is Windows-only for now.</p>
           <div class="actions">
             <div class="split" data-split>
               <a class="btn primary split-main" data-file="PhoneDesk-linux-amd64.deb" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span class="lbl">Download</span></a>
@@ -553,14 +555,13 @@ footer a { color: var(--grey); }
               <div class="menu" id="linMenu" role="menu" aria-label="Versions" hidden><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-linux-amd64.deb" data-label="Download" href="#"><span class="t">Ubuntu / Debian 64-bit</span><span class="s">.deb package, most PCs</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-linux-arm64.deb" data-label="Download" href="#"><span class="t">Ubuntu / Debian on Arm</span><span class="s">.deb package for Arm computers</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-linux-x86_64.AppImage" data-label="Download" href="#"><span class="t">Linux AppImage 64-bit</span><span class="s">Runs on most distributions</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a><a role="menuitemradio" aria-checked="false" tabindex="-1" data-file="PhoneDesk-linux-arm64.AppImage" data-label="Download" href="#"><span class="t">Linux AppImage on Arm</span><span class="s">For Arm computers</span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></a></div>
             </div>
           </div>
-          <p class="small-note">Install with sudo apt install ./PhoneDesk-linux-amd64.deb. Mouse and keyboard control from the PC is Windows-only for now.</p>
         </article>
         <article class="plat" data-os="android">
           <div class="os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 9.2 5 6.5a.5.5 0 1 1 .9-.5l1.6 2.8A9.6 9.6 0 0 1 12 7.8c1.6 0 3.2.4 4.5 1L18.1 6a.5.5 0 1 1 .9.5l-1.6 2.7A8 8 0 0 1 21 15.5H3a8 8 0 0 1 3.6-6.3zM8 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg></div>
           <h3>Android</h3>
           <p>Android 10 or newer. Scan a QR code with the phone to download it, then open the file to install.</p>
+          <p class="small-note info">The PC app also shows this QR code on its Connect screen.</p>
           <div class="actions"><a class="btn primary" data-file="PhoneDesk.apk" href="#">Get the Android app</a></div>
-          <p class="small-note">The PC app also shows this QR code on its Connect screen.</p>
         </article>
       </div>
       <p class="release" id="release" hidden>Latest version <b id="relVer"></b> <span id="relDate"></span> · <a id="relLink" href="https://github.com/thomaschackoks/phonedesk-android/releases">What’s new</a></p>

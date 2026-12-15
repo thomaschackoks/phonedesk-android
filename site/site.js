@@ -61,6 +61,12 @@
     };
     split.close = close;
     toggle.addEventListener('click', () => (menu.hidden ? open() : close()));
+    // The main button of a PC download opens the list of versions instead of downloading straight away.
+    const main = split.querySelector('.split-main');
+    main.addEventListener('click', (e) => {
+      if (main.dataset.file === 'PhoneDesk.apk' || main.getAttribute('href') === REPO + 'PhoneDesk.apk') return;
+      e.preventDefault(); menu.hidden ? open() : close();
+    });
     toggle.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
     menu.addEventListener('keydown', (e) => {
       const i = items.indexOf(document.activeElement);

@@ -68,13 +68,13 @@ function buildArgs(kind, serial, o = {}) {
 }
 
 class Sessions extends EventEmitter {
-  constructor(tools) { super(); this.tools = tools; this.map = new Map(); this.virtual = new Map(); this.nextId = 1; }
+  constructor(tools) { super(); this.tools = tools; this.map = new Map(); this.virtual = new Map(); this.paused = []; this.nextId = 1; }
 
   start(kind, serial, opts) {
     const args = buildArgs(kind, serial, opts);
     const child = this.tools.spawnScrcpy(args);
     const id = this.nextId++;
-    const s = { id, kind, serial, title: opts.title || kind, startedAt: Date.now(), args, log: [], child };
+    const s = { id, kind, serial, title: opts.title || kind, startedAt: Date.now(), args, log: [], child, opts };
     this.map.set(id, s);
     const onData = (buf) => {
       for (const line of String(buf).split(/\r?\n/)) {
@@ -90,7 +90,7 @@ class Sessions extends EventEmitter {
     child.on('exit', (code) => {
       this.map.delete(id);
       const errors = s.log.filter(l => /ERROR|error:|Unknown option|unrecognized|not supported|requires/i.test(l)).slice(-4);
-      this.emit('exit', { id, code, errors, ranMs: Date.now() - s.startedAt });
+      this.emit('exit', { id, code: s.quiet ? 0 : code, errors, ranMs: Date.now() - s.startedAt });
     });
     this.emit('start', this.public(s));
     return this.public(s);
@@ -116,6 +116,21 @@ class Sessions extends EventEmitter {
   endVirtual(id) {
     if (!this.virtual.delete(id)) return;
     this.emit('exit', { id, code: 0, errors: [], ranMs: 0 });
+  }
+
+  // scrcpy can't switch sound mid-stream, so windows restart with the new setting.
+  // Sound-only sessions stop when sound goes off and come back when it goes on.
+  setAudio(on) {
+    for (const s of [...this.map.values()]) {
+      const restart = ['mirror', 'desktop', 'app'].includes(s.kind) && !!s.opts.audio !== on;
+      if (!restart && !(s.kind === 'audio' && !on)) continue;
+      s.quiet = true; s.child.kill();
+      if (s.kind === 'audio') { this.paused.push(s); continue; }
+      // A new file per restart, so the recording so far isn't overwritten.
+      const record = s.opts.record && s.opts.record.replace(/\.mp4$/, `-${Date.now()}.mp4`);
+      this.start(s.kind, s.serial, Object.assign({}, s.opts, { audio: on, record }));
+    }
+    if (on) for (const s of this.paused.splice(0)) this.start(s.kind, s.serial, s.opts);
   }
 
   stopAll() { for (const s of this.map.values()) try { s.child.kill(); } catch (e) {} }

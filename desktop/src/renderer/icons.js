@@ -39,6 +39,7 @@ window.ICONS = {
   auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
+  soundoff: '<path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 6 6M22 9l-6 6"/>',
   sound: '<path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
   screenoff: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M14.5 9.5a3.5 3.5 0 1 1-3-3 2.8 2.8 0 0 0 3 3Z"/>',
   rec: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',

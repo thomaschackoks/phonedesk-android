@@ -22,6 +22,7 @@ const fileIcons = new Map();        // file -> icon used while dragging it out
 const linkMirror = new Map(); // phoneId -> { win, opts, videoSession, audioSession }
 let lastAutoReconnect = 0;
 let castSourceId = null;
+let soundOn = true; // phone sound plays on the PC; the sound toggle flips it while windows are open
 const infoCache = new Map(); // serial -> { at, info }
 
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
@@ -452,6 +453,23 @@ handle('devices:push', async (serial, files) => {
   if (isLink(serial)) return link.sendFiles(linkId(serial), files);
   for (const f of files) await devices.push(serial, f);
   return files.map(f => path.basename(f));
+});
+
+// Sound on PC, switched live. Phone-app phones stop or resume sending sound at once (the phone's own
+// speaker comes back when it's off); USB windows restart with or without sound.
+handle('sound:get', () => soundOn);
+handle('sound:set', (on) => {
+  soundOn = !!on;
+  for (const [id, st] of linkMirror) {
+    const mirroring = st.win && !st.win.isDestroyed();
+    if (st.opts) st.opts.audio = soundOn;
+    if (!soundOn && st.audioSession) { st.soundPaused = true; sessions.stop(st.audioSession.id); }
+    else if (soundOn && st.soundPaused) { st.soundPaused = false; if (link.isOnline(id)) startLinkAudio(id, { audioBoth: st.audioBoth }); }
+    else if (mirroring) applyMirror(id);
+  }
+  sessions.setAudio(soundOn);
+  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('sound:state', soundOn);
+  return soundOn;
 });
 
 // scrcpy windows

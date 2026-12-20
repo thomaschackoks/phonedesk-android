@@ -117,6 +117,17 @@
   });
   $('#hideBanner').addEventListener('click', () => { $('#needControl').hidden = true; });
 
+  // Sound on PC toggle, shared with the main window.
+  let soundOn = true;
+  function paintSound(on) {
+    soundOn = on; const b = $('#soundBtn');
+    b.setAttribute('aria-pressed', on); b.dataset.tip = on ? 'Phone sound on PC: on' : 'Phone sound on PC: off';
+    b.innerHTML = icon(on ? 'sound' : 'soundoff');
+  }
+  $('#soundBtn').addEventListener('click', () => pd.call('sound:set', !soundOn).then(on => toast(on ? 'Sound on PC' : 'Sound back on the phone')));
+  pd.on('sound:state', paintSound);
+  pd.call('sound:get').then(paintSound);
+
   // ---------- Pointer → taps and swipes ----------
   function point(e) {
     const r = canvas.getBoundingClientRect();

@@ -199,6 +199,7 @@
   $$('[data-opt]').forEach(b => b.addEventListener('click', (e) => {
     e.stopPropagation(); const k = b.dataset.opt; S.opts[k] = !S.opts[k]; save('pd-opts', S.opts); paintOpts();
     if (k === 'audio.audioBoth' && S.serial) pd.call('audio:both', S.serial, S.opts[k]).catch(() => {});
+    if (k === 'mirror.audio') pd.call('sound:set', S.opts[k]).catch(() => {});
     tip.textContent = b.dataset.tip + (S.opts[k] ? ' · on' : ' · off');
   }));
   $$('[data-cycle]').forEach(b => b.addEventListener('click', (e) => {
@@ -212,6 +213,18 @@
   });
   paintOpts();
 
+  // Sound on PC: the dock button, the Mirror tile option and the mirror window's button all flip it live.
+  function paintSound(on) {
+    S.opts['mirror.audio'] = on; save('pd-opts', S.opts); paintOpts();
+    const b = $('#soundBtn');
+    b.setAttribute('aria-pressed', on); b.dataset.tip = on ? 'Phone sound on PC: on' : 'Phone sound on PC: off';
+    b.innerHTML = icon(on ? 'sound' : 'soundoff');
+  }
+  $('#soundBtn').addEventListener('click', () => act(() => pd.call('sound:set', !S.opts['mirror.audio']), on => on ? 'Sound on PC' : 'Sound back on the phone'));
+  pd.on('sound:state', paintSound);
+  pd.call('sound:set', S.opts['mirror.audio']).then(paintSound).catch(() => {});
+  pd.on('session:start', (s) => { S.sessions.set(s.id, s); paintLive(); });
+
   // ---------- Starting phone windows ----------
   function quality() {
     const s = S.settings;
@@ -221,7 +234,7 @@
   function optsFor(kind) {
     const o = quality(); const d = cur(); const name = d ? (d.model || 'Phone') : 'Phone';
     if (kind === 'mirror') Object.assign(o, { audio: S.opts['mirror.audio'], audioBoth: S.opts['audio.audioBoth'], screenOff: S.opts['mirror.screenOff'], record: S.opts['mirror.record'], stayAwake: S.settings.stayAwake, title: name });
-    if (kind === 'desktop') Object.assign(o, { shape: S.opts['desktop.shape'], audio: true, maxSize: 0, title: `${name} · Desktop` });
+    if (kind === 'desktop') Object.assign(o, { shape: S.opts['desktop.shape'], audio: S.opts['mirror.audio'], maxSize: 0, title: `${name} · Desktop` });
     if (kind === 'camera') Object.assign(o, { facing: S.opts['camera.front'] ? 'front' : 'back', title: `${name} · Camera` });
     if (kind === 'audio') Object.assign(o, { audioBoth: S.opts['audio.audioBoth'], title: `${name} · Sound` });
     if (kind === 'hid') Object.assign(o, { title: `PC keyboard → ${name}` });
@@ -349,7 +362,7 @@
       return `<button class="app" data-pkg="${esc(a.pkg)}" data-name="${esc(a.name)}" data-tip="${esc(a.pkg)}">
         <span class="av" style="background:${h}">${esc((a.name[0] || '?').toUpperCase())}</span><span class="an">${esc(a.name)}</span></button>`;
     }).join('');
-    $$('.app').forEach(b => b.addEventListener('click', () => startSession('app', { pkg: b.dataset.pkg, title: b.dataset.name, shape: S.appShape, audio: true, maxSize: 0 })));
+    $$('.app').forEach(b => b.addEventListener('click', () => startSession('app', { pkg: b.dataset.pkg, title: b.dataset.name, shape: S.appShape, audio: S.opts['mirror.audio'], maxSize: 0 })));
   }
 
   // ---------- Phone remote ----------

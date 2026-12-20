@@ -68,7 +68,7 @@ function buildArgs(kind, serial, o = {}) {
 }
 
 class Sessions extends EventEmitter {
-  constructor(tools) { super(); this.tools = tools; this.map = new Map(); this.virtual = new Map(); this.paused = []; this.nextId = 1; }
+  constructor(tools) { super(); this.tools = tools; this.map = new Map(); this.virtual = new Map(); this.nextId = 1; }
 
   start(kind, serial, opts) {
     const args = buildArgs(kind, serial, opts);
@@ -118,19 +118,16 @@ class Sessions extends EventEmitter {
     this.emit('exit', { id, code: 0, errors: [], ranMs: 0 });
   }
 
-  // scrcpy can't switch sound mid-stream, so windows restart with the new setting.
-  // Sound-only sessions stop when sound goes off and come back when it goes on.
+  // scrcpy can't switch sound mid-stream, so mirror windows restart with the new setting.
+  // Desktop and app windows keep theirs: restarting them would close the apps on their virtual screen.
   setAudio(on) {
     for (const s of [...this.map.values()]) {
-      const restart = ['mirror', 'desktop', 'app'].includes(s.kind) && !!s.opts.audio !== on;
-      if (!restart && !(s.kind === 'audio' && !on)) continue;
+      if (s.kind !== 'mirror' || !!s.opts.audio === on) continue;
       s.quiet = true; s.child.kill();
-      if (s.kind === 'audio') { this.paused.push(s); continue; }
       // A new file per restart, so the recording so far isn't overwritten.
       const record = s.opts.record && s.opts.record.replace(/\.mp4$/, `-${Date.now()}.mp4`);
       this.start(s.kind, s.serial, Object.assign({}, s.opts, { audio: on, record }));
     }
-    if (on) for (const s of this.paused.splice(0)) this.start(s.kind, s.serial, s.opts);
   }
 
   stopAll() { for (const s of this.map.values()) try { s.child.kill(); } catch (e) {} }

@@ -225,6 +225,17 @@
   pd.call('sound:set', S.opts['mirror.audio']).then(paintSound).catch(() => {});
   pd.on('session:start', (s) => { S.sessions.set(s.id, s); paintLive(); });
 
+  // A newer PhoneDesk is out: a notice that stays until it's used or closed.
+  pd.on('app:update', ({ version }) => {
+    const el = document.createElement('div');
+    el.className = 'toast update';
+    el.innerHTML = `<span class="ti">${icon('refresh')}</span><div>PhoneDesk ${esc(version)} is available.</div><button class="tb">Update</button><button class="tb" aria-label="Close">${icon('x')}</button>`;
+    const [go, close] = el.querySelectorAll('button');
+    go.addEventListener('click', () => { act(() => pd.call('app:openUpdate')); el.remove(); });
+    close.addEventListener('click', () => el.remove());
+    $('#toasts').appendChild(el);
+  });
+
   // ---------- Starting phone windows ----------
   function quality() {
     const s = S.settings;
@@ -234,7 +245,7 @@
   function optsFor(kind) {
     const o = quality(); const d = cur(); const name = d ? (d.model || 'Phone') : 'Phone';
     if (kind === 'mirror') Object.assign(o, { audio: S.opts['mirror.audio'], audioBoth: S.opts['audio.audioBoth'], screenOff: S.opts['mirror.screenOff'], record: S.opts['mirror.record'], stayAwake: S.settings.stayAwake, title: name });
-    if (kind === 'desktop') Object.assign(o, { shape: S.opts['desktop.shape'], audio: S.opts['mirror.audio'], maxSize: 0, title: `${name} · Desktop` });
+    if (kind === 'desktop') Object.assign(o, { shape: S.opts['desktop.shape'], audio: true, maxSize: 0, title: `${name} · Desktop` });
     if (kind === 'camera') Object.assign(o, { facing: S.opts['camera.front'] ? 'front' : 'back', title: `${name} · Camera` });
     if (kind === 'audio') Object.assign(o, { audioBoth: S.opts['audio.audioBoth'], title: `${name} · Sound` });
     if (kind === 'hid') Object.assign(o, { title: `PC keyboard → ${name}` });
@@ -362,7 +373,7 @@
       return `<button class="app" data-pkg="${esc(a.pkg)}" data-name="${esc(a.name)}" data-tip="${esc(a.pkg)}">
         <span class="av" style="background:${h}">${esc((a.name[0] || '?').toUpperCase())}</span><span class="an">${esc(a.name)}</span></button>`;
     }).join('');
-    $$('.app').forEach(b => b.addEventListener('click', () => startSession('app', { pkg: b.dataset.pkg, title: b.dataset.name, shape: S.appShape, audio: S.opts['mirror.audio'], maxSize: 0 })));
+    $$('.app').forEach(b => b.addEventListener('click', () => startSession('app', { pkg: b.dataset.pkg, title: b.dataset.name, shape: S.appShape, audio: true, maxSize: 0 })));
   }
 
   // ---------- Phone remote ----------

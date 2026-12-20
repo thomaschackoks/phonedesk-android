@@ -284,6 +284,8 @@ svg[viewBox="0 0 24 24"] { width: 20px; height: 20px; flex: none; fill: none; st
 .toast { display: flex; align-items: center; gap: 10px; max-width: 520px; padding: 10px 16px 10px 10px; border-radius: 22px; background: var(--ink); color: var(--ground); font-size: 12.5px; box-shadow: 0 10px 30px var(--shade); animation: up .2s ease-out; }
 .toast .ti { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; flex: none; }
 .toast.err .ti { background: var(--bad); }
+.toast .tb { padding: 4px 10px; border-radius: 14px; font-weight: 600; color: inherit; background: rgba(127,127,127,.25); }
+.toast .tb svg { width: 12px !important; height: 12px !important; }
 .toast .ti svg { width: 14px !important; height: 14px !important; }
 .toast.out { opacity: 0; transition: opacity .2s; }
 @keyframes up { from { opacity: 0; transform: translateY(8px); } }

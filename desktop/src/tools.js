@@ -138,4 +138,11 @@ function which(bin) {
   });
 }
 
-module.exports = { Tools };
+// True when version a (like "1.2.48") is newer than b.
+function isNewer(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+
+module.exports = { Tools, isNewer };

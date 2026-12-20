@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, desktopCapturer, session, No
 const path = require('path');
 const fs = require('fs');
 const QRCode = require('qrcode');
-const { Tools } = require('./tools');
+const { Tools, isNewer } = require('./tools');
 const { Devices } = require('./devices');
 const { Sessions } = require('./sessions');
 const { InputInjector } = require('./input');
@@ -27,6 +27,17 @@ const infoCache = new Map(); // serial -> { at, info }
 
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
 
+// Tell the user when a newer PhoneDesk is on GitHub. Store copies open the Store page, others the website.
+async function checkForUpdate() {
+  try {
+    const r = await fetch('https://api.github.com/repos/thomaschackoks/phonedesk-android/releases/latest',
+      { headers: { 'User-Agent': 'PhoneDesk', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
+    const v = String((await r.json()).tag_name || '').replace(/^v/, '');
+    if (v && isNewer(v, app.getVersion())) send('app:update', { version: v });
+  } catch (e) {} // offline or rate-limited: check again next launch
+}
+const updateUrl = () => process.windowsStore ? 'ms-windows-store://pdp/?productid=9P4T30M2W4GD' : 'https://thomaschackoks.github.io/phonedesk-android/#download';
+
 function createWindow() {
   nativeTheme.themeSource = 'system';
   const dark = nativeTheme.shouldUseDarkColors;
@@ -40,6 +51,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.webContents.once('did-finish-load', checkForUpdate);
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
@@ -262,7 +274,7 @@ function wireLink() {
   link.on('start-request', (id, o) => {
     try {
       if (o.what === 'mirror') send('link:mirror-request', id);      // the app starts it with the chosen quality
-      else if (o.what === 'audio') startLinkAudio(id);
+      else if (o.what === 'audio') { setSound(true); startLinkAudio(id); }
       else if (o.what === 'camera') openCamera(id, { front: !!o.front });
       else if (o.what === 'keys') openKeys(id);
     } catch (e) { send('link:toast', { kind: 'err', text: String(e && e.message || e) }); }
@@ -273,7 +285,7 @@ function wireLink() {
     if (o.what === 'mirror') close(st.win);
     else if (o.what === 'camera') close(st.cameraWin);
     else if (o.what === 'keys') close(st.keysWin);
-    else if (o.what === 'audio' && st.audioSession) sessions.stop(st.audioSession.id);
+    else if (o.what === 'audio') setSound(false);
   });
   link.on('camera-video', (id, buf) => toMirror(id, 'mirror:frame', buf, 'cameraWin'));
   link.on('camera-state', (id, o) => {
@@ -457,8 +469,10 @@ handle('devices:push', async (serial, files) => {
 
 // Sound on PC, switched live. Phone-app phones stop or resume sending sound at once (the phone's own
 // speaker comes back when it's off); USB windows restart with or without sound.
+handle('app:openUpdate', () => shell.openExternal(updateUrl()));
 handle('sound:get', () => soundOn);
-handle('sound:set', (on) => {
+handle('sound:set', (on) => setSound(on));
+function setSound(on) {
   soundOn = !!on;
   for (const [id, st] of linkMirror) {
     const mirroring = st.win && !st.win.isDestroyed();
@@ -470,7 +484,7 @@ handle('sound:set', (on) => {
   sessions.setAudio(soundOn);
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('sound:state', soundOn);
   return soundOn;
-});
+}
 
 // scrcpy windows
 handle('session:start', (kind, serial, opts = {}) => {

@@ -12,7 +12,7 @@ The app is one screen of illustrated tiles. Click a tile to start it. Hover over
 | **Phone as trackpad** | Your phone becomes a trackpad and keyboard for the PC, with media keys and shortcuts. Works with any phone, iPhone included. |
 | **Cast PC to phone** | The PC screen shows on your phone over Wi-Fi, and you can control it by touch. |
 | **Phone camera** | The phone's camera shown live in a window. |
-| **Phone sound on PC** | The phone's audio plays through the PC's speakers. |
+| **Phone sound on PC** | The phone's audio plays through the PC's speakers. Turn it off or on at any time with the speaker button in the dock, the mirror window or the Mirror tile. |
 | **PC keyboard → phone** | Type on the phone with the PC keyboard, without mirroring. |
 | **Files** | Drag files in to send them to the phone's Downloads folder. Drop an `.apk` to install it. |
 | **Quick controls** | Back, Home, Recents, volume, play/pause, notifications, screenshot, power. |

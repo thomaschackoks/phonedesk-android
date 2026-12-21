@@ -311,7 +311,14 @@ class MainActivity : Activity(), Link.Listener {
         permRow("Control from PC", "Tap, swipe and press phone buttons from the PC. Turns itself off after 3 idle minutes, so banking apps stay happy.", control,
             hint = if (!control && Build.VERSION.SDK_INT >= 33) "Greyed out? App info › ⋮ › Allow restricted settings" else null,
             onHint = { openAppInfo() }) {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            AlertDialog.Builder(this)
+                .setTitle("Allow control from your paired PC?")
+                .setMessage("PhoneDesk uses Android Accessibility to perform taps, swipes and keystrokes you send from your paired PC. It can read and edit the focused text field to support typing. This information is used for remote control over your local network. You can turn off PhoneDesk in Android Accessibility settings at any time.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Continue to settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+                .show()
         }
         val kbOn = PcKeyboard.selected(this)
         permRow("PC keyboard", if (PcKeyboard.enabled(this)) "Switch the phone to the PhoneDesk keyboard to type from your PC." else "Turn on the PhoneDesk keyboard to type from your PC.", kbOn) {

@@ -64,11 +64,17 @@ jobs:
           done
           ls dist
           # Every Store package must carry PhoneDesk's own logos, not the build tool's default ones.
-          for f in dist/PhoneDesk-Store-*.appx; do
-            for logo in build/appx/*.png; do
-              unzip -p "$f" "assets/$(basename "$logo")" | cmp -s - "$logo" || { echo "::error::$f is missing or has the wrong $(basename "$logo")"; exit 1; }
-            done
-          done
+          python - <<'PY'
+          import glob, os, sys, zipfile
+          bad = 0
+          for f in glob.glob('dist/PhoneDesk-Store-*.appx'):
+              names = {n.replace('\\', '/').lower(): n for n in zipfile.ZipFile(f).namelist()}
+              for logo in glob.glob('build/appx/*.png'):
+                  n = names.get('assets/' + os.path.basename(logo).lower())
+                  if not n or zipfile.ZipFile(f).read(n) != open(logo, 'rb').read():
+                      print(f'::error::{f} is missing or has the wrong {os.path.basename(logo)}'); bad = 1
+          sys.exit(bad)
+          PY
       - uses: actions/upload-artifact@v4
         with: { name: store, path: "desktop/dist/PhoneDesk-Store-*.appx" }
       - uses: actions/upload-artifact@v4

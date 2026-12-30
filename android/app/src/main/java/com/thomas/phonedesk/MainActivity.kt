@@ -28,6 +28,8 @@ class MainActivity : Activity(), Link.Listener {
     private lateinit var versionNote: TextView
     private var found: List<PcInfo> = emptyList()
     private var searching = false
+    /** The last finished search found no PC. */
+    private var foundNothing = false
 
     companion object { private const val REQ_FILES = 7; private const val REQ_PERMS = 8 }
 
@@ -127,7 +129,13 @@ class MainActivity : Activity(), Link.Listener {
             }
             Link.State.DENIED -> title("$pcName didn't accept this phone", "Choose your PC below to try again.")
             else -> {
-                if (prefs.pc != null) {
+                // Only mention the VPN once a search has come back empty.
+                val vpn = foundNothing && Net.wifi(this) != null && Net.vpnOn(this)
+                if (vpn) {
+                    title("Your VPN may be blocking the PC", "In your VPN app, turn on local network (LAN) access or exclude PhoneDesk from the VPN (split tunneling). Or pause the VPN. PhoneDesk then connects by itself.")
+                    statusBox.addView(ui.button("Open VPN settings") { openVpnSettings() }, ui.lp(bottom = if (prefs.pc != null) 8 else 0))
+                    if (prefs.pc != null) statusBox.addView(ui.button("Forget this PC") { disconnect(forget = true) }, ui.lp())
+                } else if (prefs.pc != null) {
                     val err = Link.friendlyError()
                     title("Looking for $pcName…", err ?: "Make sure PhoneDesk is open on the PC and both are on the same Wi-Fi.")
                     statusBox.addView(ui.button("Forget this PC") { disconnect(forget = true) }, ui.lp())
@@ -253,7 +261,8 @@ class MainActivity : Activity(), Link.Listener {
             runOnUiThread {
                 searching = false
                 found = list
-                renderPcs()
+                foundNothing = list.isEmpty()
+                render()
                 // If the saved PC moved to a new address, reconnect there.
                 val saved = prefs.pc
                 val match = list.firstOrNull { it.pcId == saved?.pcId }
@@ -262,6 +271,12 @@ class MainActivity : Activity(), Link.Listener {
                 if (match != null && !Link.isConnected && Link.state != Link.State.PAIRING && !busyOnSameHost) LinkService.start(this, match)
             }
         }.start()
+    }
+
+    private fun openVpnSettings() {
+        try { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) } catch (_: Exception) {
+            try { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Exception) {}
+        }
     }
 
     private fun askAddress() {

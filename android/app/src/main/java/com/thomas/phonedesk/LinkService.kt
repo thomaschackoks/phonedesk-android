@@ -145,6 +145,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
     private lateinit var prefs: Prefs
     private val retryRun = Runnable { reconnect() }
     private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+    private var vpnCallback: ConnectivityManager.NetworkCallback? = null
     private var projection: MediaProjection? = null
     private var screen: ScreenStreamer? = null
     private var audio: AudioStreamer? = null
@@ -322,12 +323,27 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
             }
         }
         try { cm.registerNetworkCallback(req, cb); wifiCallback = cb } catch (_: Exception) {}
+
+        // A VPN going on or off changes how the PC can be reached: try again right away and update the screen.
+        val vpnReq = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        val vpnCb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = changed()
+            override fun onLost(network: Network) = changed()
+            private fun changed() {
+                main.post { retries = 0; main.removeCallbacks(retryRun); main.postDelayed(retryRun, 1000); Link.refresh() }
+            }
+        }
+        try { cm.registerNetworkCallback(vpnReq, vpnCb); vpnCallback = vpnCb } catch (_: Exception) {}
     }
 
     private fun unwatchWifi() {
-        val cb = wifiCallback ?: return
+        val cm = getSystemService(ConnectivityManager::class.java)
+        for (cb in listOfNotNull(wifiCallback, vpnCallback)) try { cm?.unregisterNetworkCallback(cb) } catch (_: Exception) {}
         wifiCallback = null
-        try { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } catch (_: Exception) {}
+        vpnCallback = null
     }
 
     override fun onMessage(o: JSONObject) {

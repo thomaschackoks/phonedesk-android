@@ -26,10 +26,13 @@ object Discovery {
     fun find(ctx: Context, waitMs: Int = 2500, want: String? = null, bind: Boolean = true): List<PcInfo> {
         val found = LinkedHashMap<String, PcInfo>()
         var socket: DatagramSocket? = null
+        var bound = false
         try {
-            val wifi = if (bind) Net.wifi(ctx) else null
+            // The addresses to ask always come from the Wi-Fi itself, even when the socket isn't bound to it:
+            // with a VPN on, the default network's addresses belong to the VPN.
+            val wifi = Net.wifi(ctx)
             socket = DatagramSocket()
-            try { wifi?.bindSocket(socket) } catch (_: Exception) {}
+            if (bind && wifi != null) try { wifi.bindSocket(socket); bound = true } catch (_: Exception) {}
             socket.broadcast = true
             socket.soTimeout = 400
             val data = ASK.toByteArray()
@@ -66,8 +69,8 @@ object Discovery {
         } finally {
             try { socket?.close() } catch (_: Exception) {}
         }
-        // Some phones refuse to bind a search to the Wi-Fi network. Then search the ordinary way.
-        if (found.isEmpty() && bind) return find(ctx, waitMs, want, bind = false)
+        // Nothing answered on the Wi-Fi route. Search the ordinary way, which some phones and VPNs need.
+        if (found.isEmpty() && bound) return find(ctx, waitMs, want, bind = false)
         return found.values.toList()
     }
 

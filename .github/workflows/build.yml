@@ -22,7 +22,7 @@ jobs:
           exec > >(tee ../android-build.log) 2>&1
           export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" > /dev/null
           chmod +x gradlew
           ./gradlew assembleRelease --console=plain --no-daemon
       # Signing is a separate step so only it can see the private key.

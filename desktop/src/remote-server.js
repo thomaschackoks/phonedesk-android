@@ -92,6 +92,12 @@ class RemoteServer extends EventEmitter {
       fs.createReadStream(this.apkPath).pipe(res);
       return;
     }
+    // The phone app asks who is on the other end of its adb route. adb connects from this PC itself.
+    if (u.pathname === '/bridge' && this.bridgeReply && /^(::ffff:)?127\./.test(req.socket.remoteAddress || '')) {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(this.bridgeReply(u.searchParams.get('id'), u.searchParams.get('n'))));
+      return;
+    }
     const files = { '/': 'index.html', '/index.html': 'index.html', '/remote.js': 'remote.js', '/remote.css': 'remote.css', '/manifest.json': 'manifest.json' };
     const name = files[u.pathname];
     if (!name) { res.writeHead(404); res.end('Not found'); return; }

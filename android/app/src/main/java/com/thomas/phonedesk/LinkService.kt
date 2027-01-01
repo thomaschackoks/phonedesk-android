@@ -267,8 +267,14 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
     // ---------- Link events ----------
     override fun onOpen() {
         retries = 0
-        Link.pc?.let { prefs.pc = it }
+        Link.pc?.let { prefs.pc = withWifiAddress(it) }
         sendStatus()
+    }
+
+    /** Connected through adb: keep the PC's Wi-Fi address on record, for when the VPN is off again. */
+    private fun withWifiAddress(pc: PcInfo): PcInfo {
+        val old = prefs.pc
+        return if (pc.host == Discovery.BRIDGE_HOST && old != null && old.pcId == pc.pcId) pc.copy(host = old.host, port = old.port) else pc
     }
 
     override fun onClosed() {
@@ -298,6 +304,8 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
                 if (userClosed || Link.isConnected || Link.state == Link.State.CONNECTING) return@post
                 val net = Net.wifi(this)
                 if (net == null) { Link.waitForWifi(); return@post }
+                // The adb route must be checked each time (see Discovery.bridge), so never go there unasked.
+                if (found == null && saved.host == Discovery.BRIDGE_HOST) { Link.drop("Couldn't reach the PC: no route"); return@post }
                 Link.connect(found ?: saved, hello(this), net)
             }
         }.start()
@@ -351,7 +359,7 @@ class LinkService : Service(), Link.Handler2, Link.Listener {
         when (o.optString("t")) {
             "paired" -> {
                 prefs.token = o.optString("token")
-                Link.pc?.let { prefs.pc = it.copy(pcId = o.optString("pcId", it.pcId)) }
+                Link.pc?.let { prefs.pc = withWifiAddress(it.copy(pcId = o.optString("pcId", it.pcId))) }
             }
             "ping" -> Link.send(Link.msg("pong", "at" to o.opt("at")))
             "mirror-start" -> main.post { startSharing(o) }

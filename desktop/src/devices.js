@@ -6,6 +6,8 @@ const KEYS = {
   wake: 'KEYCODE_WAKEUP', sleep: 'KEYCODE_SLEEP', camera: 'KEYCODE_CAMERA', assist: 'KEYCODE_ASSIST'
 };
 
+const BRIDGE_PORT = 47824; // must match Discovery.BRIDGE_PORT in the phone app
+
 class Devices {
   constructor(tools) { this.tools = tools; }
 
@@ -71,6 +73,18 @@ class Devices {
     const out = await this.tools.adbRun(['connect', hp], 20000);
     if (!/connected to|already connected/i.test(out)) throw new Error(out.trim() || 'Could not connect');
     return out.trim();
+  }
+
+  /**
+   * A way to the PC that a phone VPN can't cut off: every phone with debugging on gets a door at
+   * 127.0.0.1:BRIDGE_PORT that leads through adb (cable or Wireless debugging) to PhoneDesk on this PC.
+   * Safe to repeat; adb forgets the door whenever the phone disconnects.
+   */
+  async openBridges(port) {
+    const out = await this.tools.adbRun(['devices'], 15000);
+    const ready = out.split(/\r?\n/).map(l => (l.match(/^(\S+)\s+device\b/) || [])[1]).filter(Boolean);
+    await Promise.all(ready.map(s => this.tools.adbRun(['-s', s, 'reverse', `tcp:${BRIDGE_PORT}`, `tcp:${port}`], 8000).catch(() => {})));
+    return ready;
   }
 
   disconnect(serial) { return this.tools.adbRun(['disconnect', serial], 10000); }

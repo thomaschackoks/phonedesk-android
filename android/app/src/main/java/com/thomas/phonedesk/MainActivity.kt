@@ -132,7 +132,8 @@ class MainActivity : Activity(), Link.Listener {
                 // Only mention the VPN once a search has come back empty.
                 val vpn = foundNothing && Net.wifi(this) != null && Net.vpnOn(this)
                 if (vpn) {
-                    title("Your VPN may be blocking the PC", "In your VPN app, turn on local network (LAN) access or exclude PhoneDesk from the VPN (split tunneling). Or pause the VPN. PhoneDesk then connects by itself.")
+                    title("Your VPN may be blocking the PC", "If your VPN app has a setting for local network (LAN) access or split tunneling, use it to let PhoneDesk through.\n\nNo such setting? Turn on Wireless debugging, then on the PC choose Connect over Wi-Fi and pair once. Or plug in a USB cable with USB debugging on. PhoneDesk then works with the VPN on.")
+                    statusBox.addView(ui.button("Open Developer options") { openDeveloperOptions() }, ui.lp(bottom = 8))
                     statusBox.addView(ui.button("Open VPN settings") { openVpnSettings() }, ui.lp(bottom = if (prefs.pc != null) 8 else 0))
                     if (prefs.pc != null) statusBox.addView(ui.button("Forget this PC") { disconnect(forget = true) }, ui.lp())
                 } else if (prefs.pc != null) {
@@ -236,7 +237,7 @@ class MainActivity : Activity(), Link.Listener {
             row.addView(ImageView(this).apply { setImageResource(R.drawable.ic_laptop) }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
             val texts = ui.column().apply { setPadding(ui.dp(14), 0, 0, 0) }
             texts.addView(ui.text(pc.name, 15f, bold = true))
-            texts.addView(ui.text(pc.host, 12.5f, colorId = R.color.muted))
+            texts.addView(ui.text(if (pc.host == Discovery.BRIDGE_HOST) "Through USB or Wireless debugging" else pc.host, 12.5f, colorId = R.color.muted))
             row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(ui.chip("Connect", on = false))
             list.addView(row, ui.lp(bottom = 4))
@@ -271,6 +272,14 @@ class MainActivity : Activity(), Link.Listener {
                 if (match != null && !Link.isConnected && Link.state != Link.State.PAIRING && !busyOnSameHost) LinkService.start(this, match)
             }
         }.start()
+    }
+
+    private fun openDeveloperOptions() {
+        val on = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+        if (!on) android.widget.Toast.makeText(this, "First tap Build number 7 times to turn on Developer options.", android.widget.Toast.LENGTH_LONG).show()
+        try { startActivity(Intent(if (on) Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS else Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
+        }
     }
 
     private fun openVpnSettings() {

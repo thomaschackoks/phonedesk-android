@@ -111,7 +111,8 @@ object Link {
         pc = target
         lastError = null
         set(State.CONNECTING)
-        open(target, hello, network, gen)
+        // The adb route is on the phone itself, not on the Wi-Fi.
+        open(target, hello, if (target.host == Discovery.BRIDGE_HOST) null else network, gen)
     }
 
     @Synchronized

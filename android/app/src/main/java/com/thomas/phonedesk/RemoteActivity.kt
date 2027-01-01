@@ -73,7 +73,8 @@ class RemoteActivity : Activity() {
     private fun open(o: JSONObject, view: String) {
         waiting = null
         val host = Link.pc?.host ?: return showStatus("Your PC isn't connected.")
-        val url = "http://$host:${o.optInt("port", 7777)}/?k=${o.optString("token")}&app=1#$view"
+        val port = if (host == Discovery.BRIDGE_HOST) Discovery.BRIDGE_PORT else o.optInt("port", 7777)
+        val url = "http://$host:$port/?k=${o.optString("token")}&app=1#$view"
         status.visibility = android.view.View.GONE
         web.loadUrl(url)
     }

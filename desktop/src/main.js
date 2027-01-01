@@ -89,7 +89,15 @@ app.whenReady().then(async () => {
   remote.apkPath = findApk();
   remote.on('link-upgrade', (req, socket, head) => link.handleUpgrade(req, socket, head));
   remote.listen().then(() => link.startDiscovery(remote.port)).catch(e => console.warn('[link] server', e.message));
+  remote.bridgeReply = (id, nonce) => link.bridgeReply(id, nonce);
   wireLink();
+  // Keep a route open for phones whose VPN blocks the Wi-Fi (needs USB or Wireless debugging).
+  let bridging = false;
+  setInterval(() => {
+    if (!tools.adb || !remote.server || bridging) return;
+    bridging = true;
+    devices.openBridges(remote.port).catch(() => {}).finally(() => { bridging = false; });
+  }, 5000);
 
   createWindow();
   setTimeout(() => require('./firewall').ensure(win).catch(e => console.warn('[firewall]', e.message)), 4000);

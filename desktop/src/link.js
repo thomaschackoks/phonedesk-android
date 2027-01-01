@@ -58,6 +58,20 @@ class LinkHub extends EventEmitter {
     for (const p of this.pending.values()) try { p.ws.close(); } catch (e) {}
   }
 
+  /**
+   * Answer for a phone that reached this PC through adb instead of the Wi-Fi (see Devices.openBridges).
+   * For a paired phone it includes a proof that this really is its PC, so another app on the phone
+   * that listens on the same port never gets the phone's token.
+   */
+  bridgeReply(id, nonce) {
+    const o = { t: 'phonedesk', pc: this.pcName(), pcId: this.data.pcId };
+    const known = this.knownPhone(String(id || ''));
+    if (known && typeof known.token === 'string' && known.token && /^[0-9a-f]{32}$/.test(nonce || '')) {
+      o.proof = crypto.createHmac('sha256', known.token).update('bridge:' + nonce).digest('hex');
+    }
+    return o;
+  }
+
   // ---------- Connections ----------
   handleUpgrade(req, socket, head) {
     this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, req));

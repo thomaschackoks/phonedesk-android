@@ -89,7 +89,7 @@ The first time, Windows Firewall will ask about PhoneDesk. Allow it on **Private
 - **Laggy.** Use USB. In Settings, pick **Fastest** and set resolution to 1024.
 - **"Unknown option" error.** Go to Settings → Engine → **Update**.
 - **Sound crackles.** Turn off **Lowest latency** in Settings.
-- **The phone app doesn't connect while the phone's VPN is on.** In the VPN app, turn on local network (LAN) access, or exclude PhoneDesk with split tunneling. Android's **Block connections without VPN** setting overrides both, so turn that off too if needed.
+- **The phone app doesn't connect while the phone's VPN is on.** In the VPN app, turn on local network (LAN) access, or exclude PhoneDesk with split tunneling. Android's **Block connections without VPN** setting overrides both, so turn that off too if needed. If the VPN app has no such setting, connect the phone with Wireless debugging or a USB cable (see above): the phone app then reaches the PC through that connection, VPN on or not. Viewing the PC's screen on the phone still needs the VPN off.
 - **The phone can't open the trackpad link.** The PC and phone must be on the same Wi-Fi, and PhoneDesk must be allowed through the firewall. Guest Wi-Fi networks often block devices from reaching each other.
 
 Built on [scrcpy](https://github.com/Genymobile/scrcpy) (Apache 2.0) and Electron.
